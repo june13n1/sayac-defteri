@@ -1,0 +1,89 @@
+  KONUT TÜKETİCİLERİ İÇİN AYLIK ORTALAMA TÜKETİM MİKTARLARININ %75
+FAZLASI OLACAK ŞEKİLDE BELİRLENEN KADEMELİ FİYAT UYGULAMASINA ESAS İL
+
+                BAZINDA AYLIK DOĞAL GAZ TÜKETİM LİMİTLERİ (Sm3)
+
+İL              KASIM 2026  ARALIK 2026
+
+ADANA           36,02       155,93
+ADIYAMAN        148,26      307,74
+AFYONKARAHİSAR  283,85      421,66
+AĞRI            435,72      607,60
+AKSARAY         265,79      411,69
+AMASYA          252,21      366,63
+ANKARA          283,78      420,00
+ANTALYA         41,86       157,94
+ARDAHAN         520,45      732,29
+ARTVİN          243,22      385,61
+AYDIN           86,42       206,50
+BALIKESİR       193,10      313,16
+BARTIN          216,51      318,06
+BATMAN          232,33      402,94
+BAYBURT         428,05      600,08
+BİLECİK         232,12      356,39
+BİNGÖL          306,08      462,79
+BİTLİS          413,32      588,61
+BOLU            318,92      420,70
+BURDUR          228,10      368,81
+BURSA           183,30      281,66
+ÇANAKKALE       108,47      223,39
+ÇANKIRI         317,63      436,63
+ÇORUM           312,13      437,06
+DENİZLİ         128,03      260,93
+DİYARBAKIR      239,16      415,54
+DÜZCE           213,43      301,53
+EDİRNE          195,06      334,43
+ELAZIĞ          283,57      439,69
+ERZİNCAN        350,56      509,43
+ERZURUM         507,05      696,94
+ESKİŞEHİR       284,83      413,00
+GAZİANTEP       193,69      346,68
+GİRESUN         108,85      204,58
+GÜMÜŞHANE       344,05      486,68
+HAKKARİ         351,82      527,10
+HATAY           82,60       234,41
+IĞDIR           330,37      502,08
+ISPARTA         221,62      358,66
+İSTANBUL        136,01      259,35
+İZMİR           67,97       196,23
+KAHRAMANMARAŞ   159,22      317,71
+KARABÜK         285,43      395,41
+KARAMAN         264,15      406,18
+KARS            499,66      682,06
+KASTAMONU       361,17      470,75
+KAYSERİ         358,19      489,21
+KIRIKKALE       275,42      410,64
+KIRKLARELİ      219,35      348,86
+KIRŞEHİR        304,57      446,86
+KİLİS           115,47      280,44
+KOCAELİ         136,71      231,09
+KONYA           301,56      454,56
+KÜTAHYA         307,69      431,81
+MALATYA         276,05      435,31
+MANİSA          128,84      262,59
+MARDİN          164,22      335,91
+MERSİN          24,71       106,40
+MUĞLA           189,74      318,59
+MUŞ             365,82      543,90
+NEVŞEHİR        297,43      437,94
+NİĞDE           312,17      445,73
+ORDU            122,40      222,69
+OSMANİYE        59,92       192,06
+RİZE            141,96      255,41
+SAKARYA         158,24      251,30
+SAMSUN          122,57      219,10
+SİİRT           184,45      359,63
+SİNOP           100,10      206,59
+SİVAS           373,42      510,74
+ŞANLIURFA       100,52      267,49
+ŞIRNAK          185,22      349,91
+TEKİRDAĞ        172,17      294,96
+TOKAT           269,33      391,13
+TRABZON         120,40      214,99
+TUNCELİ         306,22      459,90
+UŞAK            250,32      378,18
+VAN             360,50      514,50
+YALOVA          156,63      250,86
+YOZGAT          352,87      481,86
+ZONGULDAK       150,50      243,51
+

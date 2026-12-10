@@ -1,0 +1,23 @@
+{
+ "il": "SAKARYA",
+ "ilce": "",
+ "mode": "tek",
+ "hane": 1,
+ "K": 1.0,
+ "hv": 10.5,
+ "p1": 1.30,
+ "p2": 1.99,
+ "kdv": 20,
+ "p2auto": true,
+ "lastD": "2026-12-01",
+ "lastV": 1000,
+ "nextD": "2026-12-31",
+ "reads": [],
+ "hist": [],
+ "exp": [],
+ "ov": {},
+ "sample": false,
+ "demoD": false,
+ "demoV": false,
+ "demoK": false
+}

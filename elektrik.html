@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hendek Elektrik Takibi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--ink:light-dark(#0e1424,#eef1f8);--mut:light-dark(#4b5468,#a7afc2);--line:light-dark(#d9dde6,#2b3247);--panel:light-dark(#f4f6fa,#171c2c);--top:light-dark(#3b3f8f,#2c2f6b);--ok:light-dark(#3b3f8f,#9ea3ff);--hot:light-dark(#e2470f,#ff7a45);--hotbg:light-dark(#fff0e8,#3a2016)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--top);color:#fff}
+.top a{color:#fff}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+.sub{margin:0 0 20px;opacity:.92;max-width:64ch}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px)}
+.big{font-size:clamp(42px,6.5vw,70px);line-height:1;font-weight:800;font-stretch:115%;white-space:nowrap}
+.big small{font-size:.38em;font-weight:600;margin-left:6px}
+.lab{font-size:15px;opacity:.92}
+.verdict{background:#fff;color:#0e1424;border-radius:10px;padding:12px 14px;font-size:15px;margin-top:10px}
+.verdict.hot{background:#fff0e8;color:#7a2306}
+.per{background:var(--bg);color:var(--ink);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.per h2{font-size:17px;margin:0}
+.track{position:relative;height:44px;background:var(--panel);border-radius:6px}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--ok);border-radius:6px 0 0 6px}
+.fill.over{background:var(--hot)}
+.used{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 6px,transparent 6px 12px);border-radius:6px 0 0 6px}
+.lim{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.kv div{border-top:1px solid var(--line);padding-top:6px}
+.kv b{display:block;font-size:20px;white-space:nowrap}
+.kv span{font-size:13px;color:var(--mut)}
+.legend{font-size:13px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+h2.sec{font-size:24px;margin:0 0 6px;font-weight:800;font-stretch:108%}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:12px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.f label span{font-weight:400;color:var(--mut);font-size:13px}
+input,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=text],input[type=date]{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+input[aria-invalid=true]{border-color:var(--hot)}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--top);background:var(--top);color:#fff;font-weight:700;cursor:pointer}
+.err{color:var(--hot);font-size:14px;font-weight:600;margin:6px 0 0}
+.reads{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.reads li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;flex-wrap:wrap}
+.reads button{min-height:36px;min-width:44px;border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer}
+.src{font-size:13px;color:var(--mut)}
+.warn{border-left:4px solid var(--hot);padding:10px 14px;background:var(--hotbg);border-radius:0 8px 8px 0;font-size:15px;margin:0 0 12px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+ul.plain{margin:0;padding-left:1.2em}
+ul.plain li{margin-bottom:6px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:860px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <p style="margin:0 0 8px"><a href="ev.html">← Ev takibi</a></p>
+  <h1>Hendek elektrik takibi</h1>
+  <p class="sub">2027’de evlerde yıllık sınır 3.000 kWh. Aşılırsa birkaç ay sonra son kaynak tarifesine (piyasa fiyatı × 1,05) geçilir. Sayacı okuyun, yılı sınırın altında kapatmak için günde ne kadar kullanabileceğinizi görün.</p>
+  <div class="hero">
+    <div>
+      <div class="lab" id="bigLab">–</div>
+      <div class="big" id="big">–</div>
+      <div class="verdict" id="verdict" role="status" aria-live="polite">Hesaplanıyor…</div>
+    </div>
+    <div class="per">
+      <h2 id="perT">2027 sayım yılı</h2>
+      <div class="track" id="track"></div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Bu hızla yıl sonu</span><span><i style="background:repeating-linear-gradient(135deg,var(--mut) 0 3px,transparent 3px 6px)"></i>Şimdiye kadar</span><span><i style="background:var(--ink);width:3px"></i>3.000 kWh sınırı</span></div>
+      <div class="kv" id="kv"></div>
+    </div>
+  </div>
+</div></header>
+<main>
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2 class="sec">Sayaç</h2>
+    <p class="note">2027 toplamı, okuma tarihi 2027’de olan faturalardan oluşur. Bu yüzden sayım, <b>Aralık 2026 faturanızdaki son okumadan</b> başlar. Veriler yalnızca bu bilgisayarda saklanır.</p>
+    <div class="pan">
+      <div class="f">
+        <label for="baseD">Aralık 2026 faturasındaki okuma tarihi<input type="date" id="baseD"></label>
+        <label for="baseV">O okumadaki endeks (kWh)<input type="text" id="baseV" inputmode="decimal" autocomplete="off"><span>Faturada “son endeks”, toplam (T)</span></label>
+        <label for="y26">2026’da faturalanan toplam (kWh)<input type="text" id="y26" inputmode="decimal" autocomplete="off"><span>İsteğe bağlı: 2026 faturalarının toplamı</span></label>
+      </div>
+      <form id="addF" class="f" style="margin:0;align-items:end" novalidate>
+        <label for="rD">Okuma tarihi<input type="date" id="rD"></label>
+        <label for="rV">Sayaçtaki toplam endeks (kWh)<input type="text" id="rV" inputmode="decimal" autocomplete="off"></label>
+        <button class="btn" type="submit">Okumayı ekle</button>
+      </form>
+      <p class="err" id="formErr" role="alert" hidden></p>
+      <ul class="reads" id="reads"></ul>
+      <p class="src">Sayaçta T1, T2, T3 ayrı görünüyorsa toplam (T) değerini yazın. Faturayı beklemeden haftada bir sayacı okumanız yeterli.</p>
+    </div>
+  </div>
+  <div>
+    <h2 class="sec">Bilmeniz gerekenler</h2>
+    <div class="pan">
+      <ul class="plain">
+        <li><b>Sınır takvim yılına göre:</b> 2027’de okuma tarihli faturaların toplamı 3.000 kWh’yi geçerse, sınırın aşıldığı okumanın ayından sonraki üçüncü ayın 1’inden itibaren son kaynak tarifesine geçersiniz. Örnek: Haziran okumasında aşılırsa 1 Eylül (EPDK).</li>
+        <li><b>2026 da sayılıyor:</b> 2026 toplamınız 3.000 kWh’yi geçtiyse 2027 içinde son kaynak tarifesine geçersiniz; Aralık 2026 okumasıyla aşıldıysa 1 Mart 2027’de.</li>
+        <li><b>Geri dönüş:</b> bir yılın toplamı sonraki yılın sınırının altında kalırsa normal tarifeye dönülür.</li>
+        <li><b>Günlük 8 kWh:</b> normal tarifede günde 8 kWh’ye kadar düşük, üstü yüksek enerji fiyatı uygulanıyor (yaklaşık 3,24 ve 4,86 TL/kWh, vergiler dahil; haber kaynaklı).</li>
+        <li><b>Muaf olanlar:</b> şehit aileleri ve malul gaziler, diyaliz veya solunum cihazına bağlı yaşayanlar, ibadethaneler, dernekler.</li>
+      </ul>
+    </div>
+    <details style="margin-top:12px"><summary>Fiyatları düzenle (TL/kWh, vergiler dahil)</summary>
+      <div class="f">
+        <label for="pL">Günde 8 kWh’ye kadar<input type="text" id="pL" inputmode="decimal" autocomplete="off"></label>
+        <label for="pH">8 kWh’nin üstü<input type="text" id="pH" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <p class="src">4 Nisan 2026 tarifesinden haberlerde yer alan değerler. Ocak 2027 tarifesi açıklanınca faturanızdaki birim fiyatları yazın.</p>
+    </details>
+  </div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">
+  Kaynaklar: <a href="https://www.resmigazete.gov.tr/eskiler/2026/10/20261031-9.pdf">EPDK Kurul Kararı 15005 (Resmî Gazete 31.10.2026)</a> · <a href="https://www.epdk.gov.tr/Detay/Icerik/16-38/son-kaynak-tedarik-tarifesi-sktt-sikca-sorulan-">EPDK son kaynak tarifesi SSS</a>. Görevli şirket: SEPAŞ, dağıtım: SEDAŞ. Bu sayfa tahmindir, resmî fatura değildir.
+</div></footer>
+<script>
+{
+const KEY='hendek-elektrik-v1',LIM=3000,DAYK=8;
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const $=id=>document.getElementById(id);
+const nf=(v,d=0)=>Number.isFinite(v)?v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const tl=v=>Number.isFinite(v)?v.toLocaleString('tr-TR',{maximumFractionDigits:0})+' TL':'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const dn=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const ds=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())};
+const fd=s=>{const [y,m,d]=s.split('-').map(Number);return d+' '+AY[m-1]+' '+y};
+const parseTR=s=>{s=String(s??'').trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=Number(s);return Number.isFinite(v)?v:NaN};
+const inTR=v=>Number.isFinite(v)?String(v).replace('.',','):'';
+// Son kaynak başlangıcı: sınırın aşıldığı okuma ayından sonraki 3. ayın 1'i
+const skStart=d=>{const [y,m]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1+3,1));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-01'};
+
+let S;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
+function boot(){
+  let j=null;try{j=JSON.parse(localStorage.getItem(KEY))}catch(_){}
+  S=Object.assign({baseD:'',baseV:NaN,y26:NaN,reads:[],pL:3.24,pH:4.86},j||{});
+  ['baseV','y26','pL','pH'].forEach(k=>{if(typeof S[k]!=='number')S[k]=NaN});
+  if(!Number.isFinite(S.pL))S.pL=3.24;if(!Number.isFinite(S.pH))S.pH=4.86;
+  S.reads=Array.isArray(S.reads)?S.reads.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.d)&&Number.isFinite(r.v)):[];
+  bind();fill();render();
+}
+function fill(){$('baseD').value=S.baseD||'';$('baseV').value=inTR(S.baseV);$('y26').value=inTR(S.y26);$('pL').value=inTR(S.pL);$('pH').value=inTR(S.pH);$('rD').value=today();$('rV').value=''}
+function formErr(t){$('formErr').textContent=t;$('formErr').hidden=!t}
+function bind(){
+  const up=()=>{save();render()};
+  const num=(id,lo,hi)=>$(id).addEventListener('input',()=>{const raw=$(id).value.trim();const v=parseTR(raw);
+    if(!raw&&id==='y26'){S.y26=NaN;$(id).removeAttribute('aria-invalid');up();return}
+    const ok=Number.isFinite(v)&&v>=lo&&v<=hi;$(id).setAttribute('aria-invalid',String(!ok));if(ok){S[id]=v;up()}});
+  num('baseV',0,1e9);num('y26',0,1e6);num('pL',0.01,100);num('pH',0.01,100);
+  $('baseD').addEventListener('change',()=>{S.baseD=$('baseD').value;up()});
+  $('addF').addEventListener('submit',ev=>{ev.preventDefault();const d=$('rD').value,v=parseTR($('rV').value);
+    if(!S.baseD||!Number.isFinite(S.baseV)){formErr('Önce Aralık 2026 faturasındaki okuma tarihini ve endeksini girin.');$('baseD').focus();return}
+    if(!d){formErr('Okuma tarihini seçin.');return}
+    if(!Number.isFinite(v)){formErr('Endeksi sayı olarak girin, örneğin 12345.');$('rV').focus();return}
+    if(dn(d)<=dn(S.baseD)){formErr('Okuma tarihi başlangıç okumasından ('+fd(S.baseD)+') sonra olmalı.');return}
+    if(v<S.baseV){formErr('Bu endeks başlangıç endeksinden küçük. Sayacı yeniden okuyun.');return}
+    S.reads=S.reads.filter(r=>r.d!==d).concat({d,v}).sort((a,b)=>dn(a.d)-dn(b.d));$('rV').value='';formErr('');up()});
+  $('reads').addEventListener('click',ev=>{const b=ev.target.closest('button[data-d]');if(!b)return;S.reads=S.reads.filter(r=>r.d!==b.dataset.d);up()});
+}
+function calc(){
+  if(!S.baseD||!Number.isFinite(S.baseV))return{pre:true};
+  const end=ds(dn(S.baseD)+365);
+  const D=dn(end)-dn(S.baseD);
+  const r=S.reads.filter(x=>dn(x.d)>dn(S.baseD)).sort((a,b)=>dn(a.d)-dn(b.d)).pop();
+  const e=r?Math.min(D,dn(r.d)-dn(S.baseD)):0,used=r?r.v-S.baseV:0;
+  const rem=D-e,pace=e>0?used/e:NaN,proj=Number.isFinite(pace)?used+pace*rem:NaN;
+  const perDay=rem>0?(LIM-used)/rem:NaN;
+  let cross=null;if(Number.isFinite(pace)&&pace>0&&proj>LIM){cross=used>=LIM?r.d:ds(dn(r.d)+Math.ceil((LIM-used)/pace))}
+  const month=Number.isFinite(pace)?Math.min(pace,DAYK)*30*S.pL+Math.max(0,pace-DAYK)*30*S.pH:NaN;
+  return{end,D,r,e,used,rem,pace,proj,perDay,cross,month};
+}
+function ozet(o){try{localStorage.setItem(KEY+'-ozet',JSON.stringify(Object.assign({t:Date.now()},o)))}catch(_){}}
+function render(){
+  const c=calc(),V=$('verdict');
+  const w26=Number.isFinite(S.y26)&&S.y26>LIM;
+  renderReads();
+  if(c.pre){
+    $('bigLab').textContent='Yıl boyunca ortalama en fazla';$('big').innerHTML=nf(LIM/365,1)+'<small>kWh/gün</small>';
+    V.className='verdict'+(w26?' hot':'');
+    V.innerHTML=(w26?'<b>2026 toplamınız ('+nf(S.y26)+' kWh) 3.000 kWh’yi aşıyor.</b> 2026 içinde hangi okumayla aştığınıza göre 2027’nin ilk aylarında son kaynak tarifesine geçersiniz (Aralık okumasıyla aşıldıysa 1 Mart 2027). ':'')+
+      'Aralık 2026 faturanız gelince okuma tarihini ve endeksini girin; 2027 sayımı oradan başlar. Ayda ortalama '+nf(LIM/12)+' kWh.';
+    $('track').innerHTML='';$('kv').innerHTML='';$('perT').textContent='2027 sayım yılı';
+    ozet({lab:'Yıllık sınır 3.000 kWh',big:nf(LIM/365,1)+' kWh/gün',text:w26?'2026 toplamı sınırı aşıyor: 2027’de son kaynak tarifesi.':'Aralık 2026 faturasındaki okumayı girince sayım başlar.',hot:w26});return}
+  $('perT').textContent=fd(S.baseD)+' – '+fd(c.end)+' (tahmini son okuma)';
+  if(!c.r){$('bigLab').textContent='Kalan '+c.rem+' günde ortalama en fazla';$('big').innerHTML=nf(LIM/c.D,1)+'<small>kWh/gün</small>';V.className='verdict'+(w26?' hot':'');
+    V.textContent=(w26?'2026 toplamınız sınırı aştığı için 2027’de son kaynak tarifesine geçeceksiniz. ':'')+'Sayaçtaki bugünkü toplam endeksi ekleyince kullanım hızınız hesaplanır.'}
+  else{
+    const over=c.used>=LIM;
+    $('bigLab').textContent=over?'Yıllık sınır aşıldı':'Kalan '+c.rem+' günde günlük bütçeniz';
+    $('big').innerHTML=over?nf(c.used)+'<small>kWh</small>':nf(Math.floor(c.perDay*10)/10,1)+'<small>kWh/gün</small>';
+    const bad=c.proj>LIM;V.className='verdict'+(bad||w26?' hot':'');
+    V.innerHTML=(w26?'<b>2026 toplamınız 3.000 kWh’yi aştı;</b> 2027’de son kaynak tarifesine geçeceksiniz. ':'')+
+      'Şu anki hızınız günde '+nf(c.pace,1)+' kWh. '+(over?'3.000 kWh aşıldı; son kaynak tarifesi '+fd(skStart(c.r.d))+'’de başlar.':
+      bad?'Bu hızla yıl sonu ≈'+nf(c.proj)+' kWh: sınır <b>'+esc(fd(c.cross))+'</b> civarında aşılır, son kaynak tarifesi yaklaşık <b>'+esc(fd(skStart(c.cross)))+'</b>’de başlar. Kalan günlerde günde '+nf(Math.floor(c.perDay*10)/10,1)+' kWh altında kalın.':
+      'Bu hızla yıl sonu ≈'+nf(c.proj)+' kWh: <b>sınırın altında kalıyorsunuz.</b>')+
+      (c.pace>DAYK?' Günde 8 kWh’yi geçtiğiniz için fazlası yüksek fiyattan.':'')}
+  const mx=Math.max(LIM,c.proj||0,c.used)*1.12,pct=v=>Math.max(0,Math.min(100,v/mx*100));
+  const P=Number.isFinite(c.proj)?c.proj:c.used;
+  $('track').innerHTML='<div class="fill'+(P>LIM?' over':'')+'" style="width:'+pct(P)+'%"></div><div class="used" style="width:'+pct(c.used)+'%"></div><div class="lim" style="left:calc('+pct(LIM)+'% - 1px)"></div>';
+  $('kv').innerHTML=[[nf(c.used)+' kWh','Şimdiye kadar ('+c.e+' gün)'],[nf(LIM-c.used)+' kWh','Sınıra kalan'],[Number.isFinite(c.proj)?nf(c.proj)+' kWh':'–','Bu hızla yıl sonu'],[tl(c.month),'Bu hızla aylık fatura']].map(x=>'<div><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>').join('');
+  ozet({lab:$('bigLab').textContent,big:[...$('big').childNodes].map(n=>n.textContent.trim()).join(' '),text:V.textContent,hot:V.classList.contains('hot')});
+}
+function renderReads(){
+  const list=S.baseD?[{d:S.baseD,v:S.baseV,first:true}].concat(S.reads.slice().sort((a,b)=>dn(a.d)-dn(b.d))):[];
+  let prev=list[0];
+  $('reads').innerHTML=list.map(r=>{let info='Sayımın başladığı okuma';
+    if(!r.first){if(dn(r.d)<=dn(S.baseD))info='Başlangıçtan önce; hesaba katılmaz';else{const diff=r.v-prev.v,days=dn(r.d)-dn(prev.d);info='+'+nf(diff)+' kWh'+(days>0?' · günde '+nf(diff/days,1):'');prev=r}}
+    return '<li><span><b>'+esc(fd(r.d))+'</b></span><span>'+nf(r.v,1)+' kWh</span><span class="src">'+esc(info)+'</span>'+(r.first?'':'<button type="button" data-d="'+esc(r.d)+'" aria-label="'+esc(fd(r.d))+' okumasını sil">Sil</button>')+'</li>'}).join('');
+}
+window.__el={calc,skStart,get S(){return S}};
+boot();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hendek Su Takibi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--ink:light-dark(#0e1424,#eef1f8);--mut:light-dark(#4b5468,#a7afc2);--line:light-dark(#d9dde6,#2b3247);--panel:light-dark(#f4f6fa,#171c2c);--top:light-dark(#0b6e8a,#0d4f63);--ok:light-dark(#0b6e8a,#5cc3df);--k2:light-dark(#c98a00,#f2b632);--hot:light-dark(#e2470f,#ff7a45);--hotbg:light-dark(#fff0e8,#3a2016);--okbg:light-dark(#e0f3f8,#173640)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--top);color:#fff}
+.top a{color:#fff}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+.sub{margin:0 0 20px;opacity:.92;max-width:62ch}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px)}
+.big{font-size:clamp(42px,6.5vw,70px);line-height:1;font-weight:800;font-stretch:115%;white-space:nowrap}
+.big small{font-size:.38em;font-weight:600;margin-left:6px}
+.lab{font-size:15px;opacity:.92}
+.verdict{background:#fff;color:#0e1424;border-radius:10px;padding:12px 14px;font-size:15px;margin-top:10px}
+.verdict.hot{background:#fff0e8;color:#7a2306}
+.per{background:var(--bg);color:var(--ink);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.per h2{font-size:17px;margin:0}
+.tiers{position:relative;height:52px;border-radius:8px;overflow:hidden;display:flex;background:var(--panel)}
+.tiers div{height:100%;display:flex;align-items:flex-end;padding:4px 6px;font-size:12px;font-weight:700;color:var(--mut);border-right:2px solid var(--bg)}
+.mk{position:absolute;top:0;bottom:0;width:3px;border-radius:2px}
+.legend{font-size:13px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+h2.sec{font-size:24px;margin:0 0 6px;font-weight:800;font-stretch:108%}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:12px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.f label span{font-weight:400;color:var(--mut);font-size:13px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=text],input[type=date],select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+input[aria-invalid=true]{border-color:var(--hot)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--top);background:var(--top);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
+.err{color:var(--hot);font-size:14px;font-weight:600;margin:6px 0 0}
+.reads{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.reads li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;flex-wrap:wrap}
+.reads button{min-height:36px;min-width:44px;border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.src{font-size:13px;color:var(--mut)}
+.warn{border-left:4px solid var(--hot);padding:10px 14px;background:var(--hotbg);border-radius:0 8px 8px 0;font-size:15px;margin:0 0 12px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:44px}
+.seg button{flex:1;border:0;background:var(--bg);cursor:pointer;padding:8px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--top);color:#fff;font-weight:700}
+.scroll{overflow-x:auto}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:860px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <p style="margin:0 0 8px"><a href="ev.html">← Ev takibi</a></p>
+  <h1>Hendek su takibi</h1>
+  <p class="sub">SASKİ konut tarifesi kademeli: 15 m³’ten sonrası 1,5 kat, 30 m³’ten sonrası 2 kat pahalı. Sayacı okuyun, bu dönemde hangi kademeye gittiğinizi görün.</p>
+  <div class="hero">
+    <div>
+      <div class="lab" id="bigLab">–</div>
+      <div class="big" id="big">–</div>
+      <div class="verdict" id="verdict" role="status" aria-live="polite">Hesaplanıyor…</div>
+    </div>
+    <div class="per">
+      <h2 id="perT">Okuma dönemi</h2>
+      <div class="tiers" id="tiers"></div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Şimdiye kadar</span><span><i style="background:var(--ink);width:3px"></i>Bu hızla dönem sonu</span></div>
+      <div class="scroll"><table id="bill"></table></div>
+    </div>
+  </div>
+</div></header>
+<main>
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2 class="sec">Sayaç</h2>
+    <p class="note">Son su faturanızdaki okuma tarihini ve endeksini girin, sonra sayacınızdaki bugünkü değeri ekleyin. Veriler yalnızca bu bilgisayarda saklanır.</p>
+    <div class="pan">
+      <div class="f">
+        <label for="lastD">Son okuma tarihi<input type="date" id="lastD"></label>
+        <label for="lastV">Son okuma endeksi (m³)<input type="text" id="lastV" inputmode="decimal" autocomplete="off"></label>
+        <label for="nextD">Sonraki okuma (tahmini)<input type="date" id="nextD"><span>Bilmiyorsanız son okumadan 30 gün sonrası</span></label>
+      </div>
+      <form id="addF" class="f" style="margin:0;align-items:end" novalidate>
+        <label for="rD">Okuma tarihi<input type="date" id="rD"></label>
+        <label for="rV">Sayaçtaki endeks (m³)<input type="text" id="rV" inputmode="decimal" autocomplete="off"></label>
+        <button class="btn" type="submit">Okumayı ekle</button>
+      </form>
+      <p class="err" id="formErr" role="alert" hidden></p>
+      <ul class="reads" id="reads"></ul>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" type="button" id="newP">Yeni okuma dönemi başlat</button></div>
+      <p class="src">Yeni fatura geldiğinde faturadaki okumayı ekleyip “Yeni okuma dönemi başlat”a basın.</p>
+    </div>
+  </div>
+  <div>
+    <h2 class="sec">Tarife</h2>
+    <p class="note">Hendek merkez SASKİ’de Konut‑2 grubunda. Faturanızdaki fiyatlar farklıysa aşağıdan düzeltin.</p>
+    <div class="pan">
+      <div class="f">
+        <label for="disc">İndirim (%)<input type="text" id="disc" inputmode="decimal" autocomplete="off"><span>Şehit yakını, gazi, engelli: %65 (Kasım 2026 kararı)</span></label>
+      </div>
+      <div class="f">
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600"><span id="mL">Kademe nasıl uygulanıyor</span><div class="seg" role="group" aria-labelledby="mL"><button type="button" id="mDil" aria-pressed="true">Dilimli</button><button type="button" id="mTum" aria-pressed="false">Tümü üst kademe</button></div><span style="font-weight:400;color:var(--mut);font-size:13px">Dilimli: her m³ kendi kademesinden. Faturanızdaki satırlara bakın.</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600"><span id="gL">Kademe sınırları</span><div class="seg" role="group" aria-labelledby="gL"><button type="button" id="gOn" aria-pressed="true">Gün sayısına göre</button><button type="button" id="gOff" aria-pressed="false">Sabit 15 / 30</button></div><span style="font-weight:400;color:var(--mut);font-size:13px">Gün sayısına göre: 30 günde 15 m³, 35 günde 17,5 m³.</span></div>
+      </div>
+      <details><summary>Birim fiyatlar (TL/m³, KDV hariç)</summary>
+        <div class="scroll"><table id="prices"></table></div>
+        <div class="f" style="margin-top:12px">
+          <label for="ctv">ÇTV (TL/m³)<input type="text" id="ctv" inputmode="decimal" autocomplete="off"></label>
+          <label for="kw">Su KDV (%)<input type="text" id="kw" inputmode="decimal" autocomplete="off"></label>
+          <label for="ka">Atıksu KDV (%)<input type="text" id="ka" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <button class="btn ghost" type="button" id="defP">SASKİ 1 Aralık 2026 fiyatlarına dön</button>
+      </details>
+    </div>
+    <p class="warn" style="margin-top:16px">İlk faturanızla karşılaştırın: SASKİ’nin kademeyi her m³’e mi tüm tüketime mi uyguladığı ve sınırları gün sayısına göre oranlayıp oranlamadığı resmî tarifede yazmıyor. Faturanızla tutmazsa yukarıdaki iki seçimi değiştirin.</p>
+  </div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">
+  Kaynak: <a href="https://www.sakarya-saski.gov.tr/icerik/157">SASKİ güncel su fiyatları</a> · <a href="https://webfiles.sakarya-saski.gov.tr/host/gallery/e2a3e5b0-632b-4dd9-9f10-ac6e24d74071.pdf">1 Aralık 2026 tarife listesi (PDF)</a>. Köyden mahalleye dönen yerler (İBF) ve eski beldeler farklı tarifededir. Bu sayfa tahmindir, resmî fatura değildir.
+</div></footer>
+<script>
+{
+const KEY='hendek-su-v1';
+const DEF={w:[26.53,39.80,53.06],a:[10.61,15.92,21.22],ctv:4,kw:1,ka:10};
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const $=id=>document.getElementById(id);
+const nf=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const tl=v=>Number.isFinite(v)?v.toLocaleString('tr-TR',{maximumFractionDigits:0})+' TL':'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const dn=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const ds=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())};
+const fd=s=>{const [y,m,d]=s.split('-').map(Number);return d+' '+AY[m-1]+' '+y};
+const parseTR=s=>{s=String(s??'').trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=Number(s);return Number.isFinite(v)?v:NaN};
+const inTR=v=>Number.isFinite(v)?String(v).replace('.',','):'';
+
+let S;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(_){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
+function boot(){
+  const j=load()||{};
+  S=Object.assign({lastD:'',lastV:NaN,nextD:'',reads:[],disc:0,dil:true,gun:true,w:DEF.w.slice(),a:DEF.a.slice(),ctv:DEF.ctv,kw:DEF.kw,ka:DEF.ka},j);
+  if(!Array.isArray(S.reads))S.reads=[];
+  S.reads=S.reads.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.d)&&Number.isFinite(r.v));
+  if(!(Array.isArray(S.w)&&S.w.length===3&&S.w.every(Number.isFinite)))S.w=DEF.w.slice();
+  if(!(Array.isArray(S.a)&&S.a.length===3&&S.a.every(Number.isFinite)))S.a=DEF.a.slice();
+  if(typeof S.lastV!=='number')S.lastV=NaN;
+  bind();fill();render();
+}
+// Tüketim Q m³, dönem D gün → tutar dökümü
+function bill(Q,D){
+  const sc=S.gun?D/30:1,b1=15*sc,b2=30*sc;
+  const tier=Q<=b1+1e-9?0:Q<=b2+1e-9?1:2;
+  const parts=S.dil?[Math.min(Q,b1),Math.max(0,Math.min(Q,b2)-b1),Math.max(0,Q-b2)]:[0,1,2].map(i=>i===tier?Q:0);
+  const f=1-S.disc/100;
+  const water=parts.reduce((s,q,i)=>s+q*S.w[i],0)*f,waste=parts.reduce((s,q,i)=>s+q*S.a[i],0)*f;
+  const kdv=water*S.kw/100+waste*S.ka/100,ctv=Q*S.ctv;
+  return{b1,b2,tier,parts,water,waste,kdv,ctv,total:water+waste+kdv+ctv};
+}
+function calc(){
+  if(!S.lastD||!Number.isFinite(S.lastV))return{err:'Son su faturanızdaki okuma tarihini ve endeksini girin.'};
+  if(!S.nextD||dn(S.nextD)<=dn(S.lastD))return{err:'Sonraki okuma tarihi son okumadan sonra olmalı.'};
+  const D=dn(S.nextD)-dn(S.lastD);
+  const rs=S.reads.filter(r=>dn(r.d)>dn(S.lastD)&&dn(r.d)<=dn(S.nextD)).sort((a,b)=>dn(a.d)-dn(b.d));
+  const r=rs[rs.length-1];
+  const e=r?dn(r.d)-dn(S.lastD):0,used=r?r.v-S.lastV:0;
+  if(used<0)return{err:'Son okumadaki endeks fatura endeksinden küçük. Okumayı düzeltin.'};
+  const rem=D-e,pace=e>0?used/e:NaN;
+  const proj=Number.isFinite(pace)?pace*D:NaN;
+  return{D,e,r,used,rem,pace,proj,b:bill(Number.isFinite(proj)?proj:used,D)};
+}
+function fill(){
+  $('lastD').value=S.lastD||'';$('lastV').value=inTR(S.lastV);$('nextD').value=S.nextD||'';$('rD').value=today();$('rV').value='';
+  $('disc').value=inTR(S.disc);$('ctv').value=inTR(S.ctv);$('kw').value=inTR(S.kw);$('ka').value=inTR(S.ka);
+  $('mDil').setAttribute('aria-pressed',S.dil);$('mTum').setAttribute('aria-pressed',!S.dil);$('gOn').setAttribute('aria-pressed',S.gun);$('gOff').setAttribute('aria-pressed',!S.gun);
+  const names=['1. kademe','2. kademe','3. kademe'];
+  $('prices').innerHTML='<thead><tr><th>Kademe</th><th class="n">Su</th><th class="n">Atıksu</th></tr></thead><tbody>'+[0,1,2].map(i=>'<tr><td>'+names[i]+(i===0?' (1–15)':i===1?' (16–30)':' (31+)')+'</td><td class="n"><input type="text" data-k="w" data-i="'+i+'" inputmode="decimal" aria-label="'+names[i]+' su fiyatı" value="'+inTR(S.w[i])+'" style="width:7em;text-align:right"></td><td class="n"><input type="text" data-k="a" data-i="'+i+'" inputmode="decimal" aria-label="'+names[i]+' atıksu fiyatı" value="'+inTR(S.a[i])+'" style="width:7em;text-align:right"></td></tr>').join('')+'</tbody>';
+}
+function formErr(t){$('formErr').textContent=t;$('formErr').hidden=!t}
+function bind(){
+  const up=()=>{save();render()};
+  const num=(id,lo,hi,cb)=>$(id).addEventListener('input',()=>{const v=parseTR($(id).value);const ok=Number.isFinite(v)&&v>=lo&&v<=hi;$(id).setAttribute('aria-invalid',String(!ok));if(ok){cb(v);up()}});
+  num('lastV',0,1e9,v=>S.lastV=v);num('disc',0,100,v=>S.disc=v);num('ctv',0,100,v=>S.ctv=v);num('kw',0,50,v=>S.kw=v);num('ka',0,50,v=>S.ka=v);
+  $('lastD').addEventListener('change',()=>{if(!$('lastD').value)return;S.lastD=$('lastD').value;if(!S.nextD||dn(S.nextD)<=dn(S.lastD)){S.nextD=ds(dn(S.lastD)+30);$('nextD').value=S.nextD}up()});
+  $('nextD').addEventListener('change',()=>{if($('nextD').value){S.nextD=$('nextD').value;up()}});
+  $('prices').addEventListener('input',ev=>{const i=ev.target.closest('input[data-k]');if(!i)return;const v=parseTR(i.value);const ok=Number.isFinite(v)&&v>0&&v<1000;i.setAttribute('aria-invalid',String(!ok));if(ok){S[i.dataset.k][Number(i.dataset.i)]=v;up()}});
+  $('defP').addEventListener('click',()=>{S.w=DEF.w.slice();S.a=DEF.a.slice();S.ctv=DEF.ctv;S.kw=DEF.kw;S.ka=DEF.ka;fill();up()});
+  $('mDil').addEventListener('click',()=>{S.dil=true;fill();up()});$('mTum').addEventListener('click',()=>{S.dil=false;fill();up()});
+  $('gOn').addEventListener('click',()=>{S.gun=true;fill();up()});$('gOff').addEventListener('click',()=>{S.gun=false;fill();up()});
+  $('addF').addEventListener('submit',ev=>{ev.preventDefault();const d=$('rD').value,v=parseTR($('rV').value);
+    if(!S.lastD||!Number.isFinite(S.lastV)){formErr('Önce son faturadaki okuma tarihini ve endeksini girin.');$('lastD').focus();return}
+    if(!d){formErr('Okuma tarihini seçin.');return}
+    if(!Number.isFinite(v)){formErr('Endeksi sayı olarak girin, örneğin 1234.');$('rV').focus();return}
+    if(dn(d)<=dn(S.lastD)){formErr('Okuma tarihi son fatura okumasından ('+fd(S.lastD)+') sonra olmalı.');return}
+    if(v<S.lastV){formErr('Bu endeks son fatura endeksinden küçük. Sayacı yeniden okuyun.');return}
+    S.reads=S.reads.filter(r=>r.d!==d).concat({d,v}).sort((a,b)=>dn(a.d)-dn(b.d));$('rV').value='';formErr('');up()});
+  $('reads').addEventListener('click',ev=>{const b=ev.target.closest('button[data-d]');if(!b)return;S.reads=S.reads.filter(r=>r.d!==b.dataset.d);up()});
+  $('newP').addEventListener('click',()=>{const r=S.reads.filter(x=>dn(x.d)>dn(S.lastD)).sort((a,b)=>dn(a.d)-dn(b.d)).pop();
+    if(!r){formErr('Önce faturadaki yeni okumayı ekleyin.');return}
+    S.lastD=r.d;S.lastV=r.v;S.nextD=ds(dn(r.d)+30);S.reads=[];fill();up()});
+}
+function ozet(o){try{localStorage.setItem(KEY+'-ozet',JSON.stringify(Object.assign({t:Date.now()},o)))}catch(_){}}
+function render(){
+  const c=calc(),V=$('verdict');
+  renderReads();
+  if(c.err){$('bigLab').textContent='Başlamak için';$('big').textContent='–';V.className='verdict';V.textContent=c.err;$('tiers').innerHTML='';$('bill').innerHTML='';$('perT').textContent='Okuma dönemi';ozet({lab:'Su',big:'–',text:c.err,hot:false});return}
+  const b=c.b,names=['1. kademede','2. kademede','3. kademede'];
+  $('perT').textContent=fd(S.lastD)+' – '+fd(S.nextD)+' · '+c.D+' gün';
+  const left1=b.b1-c.used;
+  if(!c.r){$('bigLab').textContent='1. kademe sınırı bu dönem';$('big').innerHTML=nf(b.b1,1)+'<small>m³</small>';V.className='verdict';V.textContent='Bugünkü sayaç değerini ekleyince kullanım hızınız ve dönem sonu tahmini hesaplanır. 1. kademede kalmak için günde ortalama '+nf(b.b1/c.D,2)+' m³ (≈'+nf(b.b1/c.D*1000,0)+' litre).';}
+  else if(c.rem<=0){$('bigLab').textContent='Dönem tamamlandı';$('big').innerHTML=nf(c.used,1)+'<small>m³</small>';V.className='verdict'+(b.tier?' hot':'');V.textContent='Bu dönem '+names[b.tier]+' kapandı. Tahmini fatura '+tl(b.total)+'.'}
+  else{const perDay=left1>0?left1/c.rem:0;
+    $('bigLab').textContent=left1>0?'Kalan '+c.rem+' günde 1. kademe için günlük bütçe':'1. kademe sınırı aşıldı';
+    $('big').innerHTML=left1>0?nf(perDay,2)+'<small>m³/gün</small>':nf(c.used,1)+'<small>m³</small>';
+    V.className='verdict'+(b.tier?' hot':'');
+    V.innerHTML='Şu anki hızınız günde '+nf(c.pace,2)+' m³ (≈'+nf(c.pace*1000,0)+' litre). Bu hızla dönem sonu ≈'+nf(c.proj,1)+' m³: <b>'+names[b.tier]+'</b>, tahmini fatura <b>'+tl(b.total)+'</b>.'+(b.tier&&left1>0?' 1. kademede kalmak için kalan günlerde günde '+nf(perDay,2)+' m³’ü geçmeyin.':'')}
+  const mx=Math.max(b.b2*1.35,(c.proj||0)*1.1,c.used*1.1);
+  const w=v=>Math.max(0,Math.min(100,v/mx*100));
+  $('tiers').innerHTML='<div style="width:'+w(b.b1)+'%">1 · '+nf(b.b1,1)+'</div><div style="width:'+(w(b.b2)-w(b.b1))+'%">2 · '+nf(b.b2,1)+'</div><div style="flex:1">3</div>'+
+    '<span class="mk" style="left:0;width:'+w(c.used)+'%;background:var(--ok);opacity:.55;border-radius:8px 0 0 8px"></span>'+(Number.isFinite(c.proj)?'<span class="mk" style="left:calc('+w(c.proj)+'% - 1px);background:var(--ink)"></span>':'');
+  const Q=Number.isFinite(c.proj)?c.proj:c.used;
+  $('bill').innerHTML='<thead><tr><th>Dönem sonu tahmini ('+nf(Q,1)+' m³)</th><th class="n">Tutar</th></tr></thead><tbody>'+
+    b.parts.map((q,i)=>q>0?'<tr><td>'+(i+1)+'. kademe: '+nf(q,1)+' m³ × '+nf(S.w[i]+S.a[i])+' TL (su + atıksu)</td><td class="n">'+tl(q*(S.w[i]+S.a[i])*(1-S.disc/100))+'</td></tr>':'').join('')+
+    '<tr><td>KDV (su %'+nf(S.kw,0)+', atıksu %'+nf(S.ka,0)+')</td><td class="n">'+tl(b.kdv)+'</td></tr><tr><td>ÇTV ('+nf(S.ctv)+' TL/m³)</td><td class="n">'+tl(b.ctv)+'</td></tr>'+
+    '<tr><td><b>Toplam</b></td><td class="n"><b>'+tl(b.total)+'</b></td></tr></tbody>';
+  ozet({lab:$('bigLab').textContent,big:[...$('big').childNodes].map(n=>n.textContent.trim()).join(' '),text:V.textContent,hot:!!b.tier});
+}
+function renderReads(){
+  const list=S.lastD?[{d:S.lastD,v:S.lastV,first:true}].concat(S.reads.slice().sort((a,b)=>dn(a.d)-dn(b.d))):[];
+  let prev=list[0];
+  $('reads').innerHTML=list.map(r=>{let info='Son fatura okuması';
+    if(!r.first){if(dn(r.d)<=dn(S.lastD))info='Fatura okumasından önce; hesaba katılmaz';else{const diff=r.v-prev.v,days=dn(r.d)-dn(prev.d);info='+'+nf(diff,1)+' m³'+(days>0?' · günde '+nf(diff/days,2):'');prev=r}}
+    return '<li><span><b>'+esc(fd(r.d))+'</b></span><span>'+nf(r.v,1)+' m³</span><span class="src">'+esc(info)+'</span>'+(r.first?'':'<button type="button" data-d="'+esc(r.d)+'" aria-label="'+esc(fd(r.d))+' okumasını sil">Sil</button>')+'</li>'}).join('');
+}
+window.__su={bill,calc,get S(){return S}};
+boot();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hendek Yıllık Ödemeler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--ink:light-dark(#0e1424,#eef1f8);--mut:light-dark(#4b5468,#a7afc2);--line:light-dark(#d9dde6,#2b3247);--panel:light-dark(#f4f6fa,#171c2c);--top:light-dark(#1f5f3a,#18452b);--ok:light-dark(#1f5f3a,#7fd3a0);--hot:light-dark(#e2470f,#ff7a45);--hotbg:light-dark(#fff0e8,#3a2016);--soon:light-dark(#fff6dc,#3a3217);--soonink:light-dark(#7a5600,#f2c94c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--top);color:#fff}
+.top a{color:#fff}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+.sub{margin:0;opacity:.92;max-width:64ch}
+.grid2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,40px)}
+h2.sec{font-size:24px;margin:0 0 6px;font-weight:800;font-stretch:108%}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:12px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.f label span{font-weight:400;color:var(--mut);font-size:13px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=text],input[type=date],select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--top);background:var(--top);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
+.err{color:var(--hot);font-size:14px;font-weight:600;margin:6px 0 0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--top)}
+.ev{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ev li{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ev li.soon{background:var(--soon);border-color:transparent}
+.ev li.late{background:var(--hotbg);border-color:transparent}
+.ev li.done{opacity:.6}
+.when{font-weight:800;font-stretch:108%;line-height:1.2}
+.when span{display:block;font-weight:600;font-size:13px;color:var(--mut)}
+.ev li.soon .when span{color:var(--soonink)}
+.ev li.late .when span{color:var(--hot)}
+.what b{display:block}
+.what span{font-size:14px;color:var(--mut)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.acts button{min-height:40px;padding:4px 12px;border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer;font-size:14px}
+.src{font-size:13px;color:var(--mut)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ev li{grid-template-columns:minmax(0,1fr)}.acts{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <p style="margin:0 0 8px"><a href="ev.html">← Ev takibi</a></p>
+  <h1>Yıllık ödemeler</h1>
+  <p class="sub">Vergi son günleri, sigorta ve muayene yenilemeleri tek listede. 30 gün kala sarı, geçince kırmızı görünür. Ödeyince “Ödendi”ye basın; yıllık olanlar bir sonraki yıla geçer.</p>
+</div></header>
+<main class="band"><div class="wrap grid2">
+  <div>
+    <h2 class="sec">Yaklaşanlar</h2>
+    <p class="note" id="sum"></p>
+    <ul class="ev" id="list"></ul>
+  </div>
+  <div>
+    <h2 class="sec">Sizin için geçerli olanlar</h2>
+    <div class="pan">
+      <label class="chk"><input type="checkbox" id="car"> Aracım var (MTV)</label>
+      <label class="chk"><input type="checkbox" id="home"> Evim / arsam var (emlak vergisi)</label>
+      <label class="chk"><input type="checkbox" id="rent"> Kira gelirim var (yıllık beyanname)</label>
+    </div>
+    <h2 class="sec" style="margin-top:24px">Kendi tarihinizi ekleyin</h2>
+    <p class="note">Poliçe bitişi, muayene tarihi (ruhsatta yazar) ya da belge geçerlilik tarihi.</p>
+    <form class="pan" id="addF" novalidate>
+      <div class="f">
+        <label for="kind">Ne<select id="kind"></select></label>
+        <label for="when">Son gün / bitiş<input type="date" id="when"></label>
+      </div>
+      <div class="f" id="nameRow" hidden><label for="name">Adı<input type="text" id="name" maxlength="50" autocomplete="off"></label></div>
+      <button class="btn" type="submit">Ekle</button>
+      <p class="err" id="err" role="alert" hidden></p>
+    </form>
+    <p class="src" style="margin-top:16px">Hafta sonuna denk gelen son günler, bir sonraki iş gününe kaydırılmıştır (VUK md. 18). Gecikme zammı ayda %3,2 (27.11.2026’dan itibaren). 2027 MTV tutarları ve harçlar Aralık sonunda açıklanacak.</p>
+  </div>
+</div></main>
+<footer class="band"><div class="wrap">
+  Kaynaklar: <a href="https://www.gib.gov.tr/vergi-konulari/1_bireysel/4_motorlu_tasitlar_vergisi_mtv_ve_trafik_idari_para_cezalari_tpc/4">GİB MTV</a> ·
+  <a href="https://www.resmigazete.gov.tr/eskiler/2026/11/20261124.htm">Resmî Gazete 24.11.2026 (yeniden değerleme %27,83)</a> ·
+  <a href="https://www.resmigazete.gov.tr/eskiler/2026/11/20261127.htm">Resmî Gazete 27.11.2026 (gecikme zammı %3,2)</a> ·
+  <a href="https://www.tuvturk.com.tr/arac-muayene-periyodlari.aspx">TÜVTÜRK muayene periyotları</a>. Ödeme: GİB Dijital Vergi Dairesi, belediye ve banka kanalları.
+</div></footer>
+<script>
+{
+const KEY='hendek-takvim-v1';
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const dn=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const fd=s=>{const [y,m,d]=s.split('-').map(Number);return d+' '+AY[m-1]+' '+y};
+const fds=s=>{const [,m,d]=s.split('-').map(Number);return d+' '+AY[m-1].slice(0,3)};
+const addM=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m-1+n,1));const last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(Math.min(d,last))};
+// Yasal son günler (hafta sonu kaydırılmış). g: hangi seçeneğe bağlı
+const FIXED=[
+  {id:'mtv-2027-1',g:'car',d:'2027-02-01',name:'MTV 1. taksit',note:'31 Ocak pazar → 1 Şubat. GİB Dijital Vergi Dairesi veya bankadan, plaka ve TC ile.'},
+  {id:'kira-2027-1',g:'rent',d:'2027-03-31',name:'Kira geliri beyannamesi ve 1. taksit',note:'2026 konut kirası 58.000 TL’yi aştıysa. GİB Hazır Beyan.'},
+  {id:'emlak-2027-1',g:'home',d:'2027-05-31',name:'Emlak vergisi 1. taksit',note:'Belediyeye. 2027 değeri ≈ 2026 × 1,2783.'},
+  {id:'mtv-2027-2',g:'car',d:'2027-08-02',name:'MTV 2. taksit',note:'31 Temmuz cumartesi → 2 Ağustos.'},
+  {id:'kira-2027-2',g:'rent',d:'2027-08-02',name:'Kira geliri vergisi 2. taksit',note:''},
+  {id:'emlak-2027-2',g:'home',d:'2027-11-30',name:'Emlak vergisi 2. taksit',note:''},
+  {id:'mtv-2028-1',g:'car',d:'2028-01-31',name:'MTV 1. taksit (2028)',note:''}
+];
+const KINDS={
+  trafik:{name:'Trafik sigortası yenileme',every:12,note:'Gecikirse prim her 30 günde %5 artar; sigortasız araç trafikten men edilir.'},
+  kasko:{name:'Kasko yenileme',every:12,note:'İsteğe bağlı.'},
+  dask:{name:'DASK yenileme',every:12,note:'Tapu işlemleri ve elektrik/su aboneliği için zorunlu.'},
+  muayene:{name:'Araç muayenesi',every:24,note:'Gecikme bedeli: her ay muayene ücretinin %5’i. Önce MTV, ceza ve HGS borcu ödenmeli, trafik sigortası geçerli olmalı.'},
+  ehliyet:{name:'Ehliyet geçerlilik sonu',every:0,note:'Nüfus müdürlüğünden randevu.'},
+  kimlik:{name:'Kimlik kartı geçerlilik sonu',every:0,note:''},
+  pasaport:{name:'Pasaport geçerlilik sonu',every:0,note:'Harç 2027 için Aralık sonunda açıklanacak.'},
+  diger:{name:'Diğer',every:12,note:''}
+};
+let S;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
+function boot(){
+  let j=null;try{j=JSON.parse(localStorage.getItem(KEY))}catch(_){}
+  S=Object.assign({car:false,home:false,rent:false,items:[],done:{}},j||{});
+  if(!Array.isArray(S.items))S.items=[];if(!S.done||typeof S.done!=='object')S.done={};
+  S.items=S.items.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&KINDS[x.k]);
+  $('kind').innerHTML=Object.entries(KINDS).map(([k,v])=>'<option value="'+k+'">'+esc(v.name)+'</option>').join('');
+  ['car','home','rent'].forEach(k=>{$(k).checked=!!S[k];$(k).addEventListener('change',()=>{S[k]=$(k).checked;save();render()})});
+  $('kind').addEventListener('change',()=>{$('nameRow').hidden=$('kind').value!=='diger'});
+  $('addF').addEventListener('submit',ev=>{ev.preventDefault();const k=$('kind').value,d=$('when').value,n=$('name').value.trim();
+    if(!d){err('Tarihi seçin.');return}
+    if(k==='diger'&&!n){err('Adını yazın.');return}
+    err('');S.items.push({id:'u'+Date.now(),k,d,name:k==='diger'?n:''});$('when').value='';$('name').value='';save();render()});
+  $('list').addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id;
+    if(b.dataset.a==='paid'){if(id.startsWith('u')){const it=S.items.find(x=>x.id===id);const ev2=KINDS[it.k].every;if(ev2)it.d=addM(it.d,ev2);else S.items=S.items.filter(x=>x.id!==id)}else S.done[id]=true}
+    else if(b.dataset.a==='undo'){delete S.done[id]}
+    else if(b.dataset.a==='del'){S.items=S.items.filter(x=>x.id!==id)}
+    save();render()});
+  render();
+}
+function err(t){$('err').textContent=t;$('err').hidden=!t}
+function events(){
+  const t=dn(today());
+  const fixed=FIXED.filter(x=>S[x.g]).map(x=>({id:x.id,d:x.d,name:x.name,note:x.note,done:!!S.done[x.id],fixed:true}));
+  const mine=S.items.map(x=>({id:x.id,d:x.d,name:x.name||KINDS[x.k].name,note:KINDS[x.k].note,every:KINDS[x.k].every,done:false}));
+  return fixed.concat(mine).map(x=>({...x,left:dn(x.d)-t})).filter(x=>!(x.done&&x.left<-30)).sort((a,b)=>dn(a.d)-dn(b.d));
+}
+function render(){
+  const E=events();
+  const lab=x=>x.done?'Ödendi':x.left<0?(-x.left)+' gün geçti':x.left===0?'Bugün son gün':x.left+' gün kaldı';
+  $('list').innerHTML=E.length?E.map(x=>{const cls=x.done?'done':x.left<0?'late':x.left<=30?'soon':'';
+    const acts=x.done?'<button type="button" data-a="undo" data-id="'+esc(x.id)+'">Geri al</button>':
+      '<button type="button" data-a="paid" data-id="'+esc(x.id)+'">'+(x.fixed?'Ödendi':x.every?'Yenilendi':'Tamam')+'</button>'+(x.fixed?'':'<button type="button" data-a="del" data-id="'+esc(x.id)+'" aria-label="'+esc(x.name)+' sil">Sil</button>');
+    return '<li class="'+cls+'"><div class="when">'+esc(fd(x.d).replace(/ (\d{4})$/,'<br>$1'))+'<span>'+esc(lab(x))+'</span></div><div class="what"><b>'+esc(x.name)+'</b>'+(x.note?'<span>'+esc(x.note)+'</span>':'')+'</div><div class="acts">'+acts+'</div></li>'}).join('').replace(/&lt;br&gt;/g,'<br>')
+    :'<li><div class="what"><b>Liste boş</b><span>Sağdan size uyanları işaretleyin ya da kendi tarihinizi ekleyin.</span></div></li>';
+  const open=E.filter(x=>!x.done);const late=open.filter(x=>x.left<0).length,soon=open.filter(x=>x.left>=0&&x.left<=30).length;
+  $('sum').textContent=open.length?(late?late+' ödeme gecikmiş. ':'')+(soon?soon+' ödeme 30 gün içinde. ':'')+'Sıradaki: '+open[0].name+', '+fd(open[0].d)+'.':'Açık ödeme yok.';
+  try{localStorage.setItem(KEY+'-ozet',JSON.stringify({t:Date.now(),hot:late>0||open.some(x=>x.left<=14),items:open.slice(0,4).map(x=>({when:fds(x.d)+' ('+lab(x)+')',what:x.name}))}))}catch(_){}
+}
+boot();
+}
+</script>
+</body>
+</html>

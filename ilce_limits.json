@@ -1,0 +1,131 @@
+{
+ "source": "Dağıtım şirketi tablosu (kullanıcının indirdiği Excel), not: BOTAŞ'ın 30 Kasım 2026 yazısına göre güncellenmiş",
+ "retrieved": "2026-12-08",
+ "provinces_covered": [
+  "ADANA",
+  "AFYONKARAHİSAR",
+  "AĞRI",
+  "AMASYA",
+  "BALIKESİR",
+  "BATMAN",
+  "BAYBURT",
+  "BİLECİK",
+  "BOLU",
+  "BURSA",
+  "ÇANAKKALE",
+  "DÜZCE",
+  "ELAZIĞ",
+  "ESKİŞEHİR",
+  "GİRESUN",
+  "GÜMÜŞHANE",
+  "HATAY",
+  "KAYSERİ",
+  "MALATYA",
+  "MANİSA",
+  "MERSİN",
+  "ORDU",
+  "OSMANİYE",
+  "RİZE",
+  "SAKARYA",
+  "SAMSUN",
+  "SİİRT",
+  "SİVAS",
+  "ŞANLIURFA",
+  "TOKAT",
+  "TRABZON",
+  "VAN",
+  "ZONGULDAK"
+ ],
+ "ilce": {
+  "ADANA": {
+   "TUFANBEYLİ": {
+    "2026-12": 523.6
+   },
+   "POZANTI": {
+    "2026-12": 381.15
+   },
+   "SAİMBEYLİ": {
+    "2026-12": 374.41
+   },
+   "ALADAĞ": {
+    "2026-12": 368.64
+   },
+   "FEKE": {
+    "2026-12": 343.61
+   }
+  },
+  "BURSA": {
+   "KELES": {
+    "2026-12": 438.55
+   },
+   "HARMANCIK": {
+    "2026-12": 422.19
+   },
+   "BÜYÜKORHAN": {
+    "2026-12": 398.13
+   }
+  },
+  "GİRESUN": {
+   "ALUCRA": {
+    "2026-12": 569.36
+   },
+   "ÇAMOLUK": {
+    "2026-12": 499.1
+   },
+   "ŞEBİNKARAHİSAR": {
+    "2026-12": 483.7
+   }
+  },
+  "MERSİN": {
+   "GÜLNUR": {
+    "2026-12": 337.31
+   },
+   "MUT": {
+    "2026-12": 260.31
+   }
+  },
+  "ORDU": {
+   "KABADÜZ": {
+    "2026-12": 543.2
+   },
+   "AKKUŞ": {
+    "2026-12": 464.28
+   },
+   "GÜRGENTEPE": {
+    "2026-12": 425.78
+   },
+   "GÖLKÖY": {
+    "2026-12": 392.09
+   },
+   "KORGAN": {
+    "2026-12": 391.13
+   },
+   "AYBASTI": {
+    "2026-12": 369.95
+   },
+   "KUMRU": {
+    "2026-12": 329.53
+   }
+  },
+  "OSMANİYE": {
+   "HASANBEYLİ": {
+    "2026-12": 303.71
+   }
+  },
+  "RİZE": {
+   "İKİZDERE": {
+    "2026-12": 548.01
+   }
+  },
+  "TOKAT": {
+   "BAŞÇİFTLİK": {
+    "2026-12": 495.08
+   }
+  },
+  "TRABZON": {
+   "MAÇKA": {
+    "2026-12": 439.25
+   }
+  }
+ }
+}
