@@ -60,6 +60,13 @@ test("düzeltme katsayısı tüketimi Sm³'e çevirir", () => {
   yakin(c.used, 51);
 });
 
+test("açıklanmamış 2027 limiti geçici işaretlenir, belirleyici ay doğru seçilir", () => {
+  const c = s.w.__calc.calc(donem());
+  assert.equal(c.months[0].L.tmp, false);
+  assert.equal(c.months[1].L.tmp, true);
+  assert.equal(c.tight.m, 12, "Sakarya'da Aralık günlük limiti (8,11) Ocak geçici değerinden (8,49) düşük");
+});
+
 test("hatalı girişte açıklayıcı hata döner", () => {
   const { calc } = s.w.__calc;
   assert.match(calc(donem({ nextD: "2026-12-01" })).err, /sonra olmalı/);

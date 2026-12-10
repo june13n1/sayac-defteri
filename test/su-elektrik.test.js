@@ -63,8 +63,39 @@ test.describe("elektrik", () => {
     const c = s.w.__el.calc();
     assert.equal(c.proj, 3650);
     assert.equal(c.cross, "2027-10-16");
+    assert.equal(c.billD, "2027-10-20", "aşımı gösteren fatura okuması, okuma günü 20");
+    assert.equal(c.sk, "2028-01-01");
     yakin(c.month, 8 * 30 * 3.24 + 2 * 30 * 4.86);   // günlük 8 kWh'ye kadar düşük fiyat
   });
+});
+
+test("elektrik: aşım okumayla ayın son günlerine kayarsa son kaynak bir ay sonra", () => {
+  const s = ac("elektrik.html");
+  const { billAfter } = s.w.__el;
+  assert.equal(billAfter("2027-09-12", "2026-12-20"), "2027-09-20");
+  assert.equal(billAfter("2027-09-25", "2026-12-20"), "2027-10-20");
+  assert.equal(billAfter("2027-02-10", "2026-12-31"), "2027-02-28", "kısa ayda ayın son günü");
+  s.kapat();
+});
+
+test("elektrik: sınır aşıldıysa aşım günü okumalar arasından bulunur", () => {
+  const s = ac("elektrik.html");
+  const S = s.w.__el.S;
+  Object.assign(S, { baseD: "2026-12-20", baseV: 10000, reads: [{ d: "2027-06-19", v: 11500 }, { d: "2027-09-17", v: 13100 }] });
+  const c = s.w.__el.calc();
+  assert.equal(c.cross, "2027-09-12");     // 1.500 kWh'ye 90 günde 1.600 kWh ile 85 gün
+  assert.equal(c.billD, "2027-09-20");
+  assert.equal(c.sk, "2027-12-01");
+  s.kapat();
+});
+
+test("su: dönem sonundan sonraki okuma uyarı verir", () => {
+  const s = ac("su.html", { arama: "?demo=1" });
+  const S = s.w.__su.S;
+  assert.equal(s.w.__su.calc().late, false);
+  S.reads = S.reads.concat({ d: "2099-01-01", v: 2000 });
+  assert.equal(s.w.__su.calc().late, true);
+  s.kapat();
 });
 
 test("takvim ve ana sayfa hatasız açılır", () => {

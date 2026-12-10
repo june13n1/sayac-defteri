@@ -399,7 +399,7 @@ function bind(){
     if(!r||S.sample){formErr('Önce faturadaki yeni okumayı (tarih ve endeks) ekleyin.');return}
     S.hist=allReads().filter(x=>dn(x.d)>dn(today())-400);
     S.lastD=r.d;S.lastV=r.v;S.nextD=ds(dn(r.d)+30);S.reads=[];S.demoD=S.demoV=false;fill();up()});
-  $('reset').addEventListener('click',()=>{if(!S.sample&&!confirm('Girdiğiniz okumalar silinip örnek verilere dönülsün mü?'))return;S=structuredClone(SAMPLE);try{localStorage.removeItem(KEY)}catch(_){}fill();render(true)});
+  $('reset').addEventListener('click',()=>{if(!S.sample&&!confirm('Girdiğiniz okumalar silinip örnek verilere dönülsün mü?'))return;S=structuredClone(SAMPLE);try{localStorage.removeItem(KEY)}catch(_){}fill();render(true);getWx()});
 }
 
 function clearOut(lab,msg){
@@ -435,6 +435,8 @@ function render(reset){
     V.innerHTML=Number.isFinite(c.avg)?(okNow?'Şu anki hızınızla (günde '+nf(c.toM3(c.avg),2)+' '+unit+') <b>Kademe-1’de kalıyorsunuz.</b>':'Şu anki hızınız (günde '+nf(c.toM3(c.avg),2)+' '+unit+') sürerse <b>'+esc(c.months.filter(x=>c.avg>x.daily).map(x=>AY[x.m-1]).join(' ve '))+' Kademe-2’ye geçer.</b> Kalan günlerde günde '+nf(pdF,2)+' '+unit+' altında kalın.'):'Henüz ara okuma yok. Bugünkü endeksi ekleyince kullanım hızınız hesaplanır.'}
   const notes=[];
   if(Number.isFinite(c.altAllowed)&&Math.abs(c.altAllowed-c.allowed)>0.05*c.allowed)notes.push('Dikkat: dağıtım şirketiniz okuma gününü dönemin öbür ucundan sayıyorsa bu dönemin sınırı '+nf(c.toM3(c.altAllowed),1)+' m³ olur (burada '+nf(c.toM3(c.allowed),1)+' m³). Esaslar bu ayrıntıyı belirtmiyor; ilk faturanızla karşılaştırın.');
+  const tmp=c.months.filter(x=>x.L.tmp);
+  if(tmp.length)notes.push(tmp.map(x=>AY[x.m-1]+' '+x.y).join(' ve ')+' limiti henüz açıklanmadı; geçici değer kullanılıyor'+(tmp.some(x=>x===c.tight)?' ve günlük bütçenizi bu ay belirliyor':'')+'. BOTAŞ açıklayınca aşağıdaki limit tablosundan güncelleyin.');
   if(S.demoK&&!S.sample)notes.push('Düzeltme katsayısı 1 varsayıldı. Faturanızdaki katsayıyı girin: katsayı 1’den büyükse (örneğin 1,016) gerçek tüketiminiz burada görünenden fazladır.');
   if(dn(S.nextD)<dn(today())&&!c.late&&c.rem>0)notes.push('Sonraki okuma tarihi geçti. Faturanız geldiyse okumayı ekleyip yeni dönem başlatın; gelmediyse tarihi ileri alın.');
   if(notes.length){$('note2').textContent=notes.join(' ');$('note2').hidden=false}
@@ -549,7 +551,7 @@ function renderWx(){
   days.forEach(x=>{x.tgt=left>0?left*x.need/needSum:0;acc+=x.tgt;x.max=acc;hab+=x.need;if(!cross&&hab>limitMeter+1e-9)cross=x.d});
   const fc=days.filter(x=>x.src==='tahmin'),rest=days.filter(x=>x.src!=='tahmin');
   const avgT=a=>a.reduce((s,x)=>s+x.t,0)/a.length;
-  const week=fc.slice(0,7);
+  const week=fc.filter(x=>dn(x.d)>=dn(today())).slice(0,7);
   let msg='';
   if(left<=0)msg='Bu dönemin Kademe-1 sınırı aşıldı; plan gösterilemiyor.';
   else{msg=(week.length?'Önümüzdeki '+week.length+' günün ortalaması '+nf(avgT(week),1)+' °C ('+esc(G.ad)+'). ':'')+

@@ -200,7 +200,8 @@ function calc(){
   if(used<0)return{err:'Son okumadaki endeks fatura endeksinden küçük. Okumayı düzeltin.'};
   const rem=D-e,pace=e>0?used/e:NaN;
   const proj=Number.isFinite(pace)?pace*D:NaN;
-  return{D,e,r,used,rem,pace,proj,b:bill(Number.isFinite(proj)?proj:used,D)};
+  const late=S.reads.some(x=>dn(x.d)>dn(S.nextD));
+  return{D,e,r,used,rem,pace,proj,late,b:bill(Number.isFinite(proj)?proj:used,D)};
 }
 function fill(){
   $('lastD').value=S.lastD||'';$('lastV').value=inTR(S.lastV);$('nextD').value=S.nextD||'';$('rD').value=today();$('rV').value='';
@@ -260,7 +261,8 @@ function render(){
   const b=c.b,T=S.tar,n=T.t.length,tn=i=>n===1?'tek kademede':(i+1)+'. kademede';
   $('perT').textContent=fd(S.lastD)+' – '+fd(S.nextD)+' · '+c.D+' gün';
   const b1=b.bounds[0],left1=b1-c.used;
-  if(!c.r){$('bigLab').textContent=n>1?'1. kademe sınırı bu dönem':'Bu dönem';$('big').innerHTML=n>1?nf(b1,1)+'<small>m³</small>':'–';V.className='verdict';V.textContent='Bugünkü sayaç değerini ekleyince kullanım hızınız ve dönem sonu tahmini hesaplanır.'+(n>1?' 1. kademede kalmak için günde ortalama '+nf(b1/c.D,2)+' m³ (≈'+nf(b1/c.D*1000,0)+' litre).':'')}
+  if(c.late){$('bigLab').textContent='Okuma dönemi bitti';$('big').textContent='–';V.className='verdict hot';V.innerHTML='Bazı okumalarınız dönem sonundan ('+esc(fd(S.nextD))+') sonra ve hesaba katılmıyor. Yeni fatura geldiyse <b>“Yeni okuma dönemi başlat”</b>a basın; gelmediyse sonraki okuma tarihini ileri alın.'}
+  else if(!c.r){$('bigLab').textContent=n>1?'1. kademe sınırı bu dönem':'Bu dönem';$('big').innerHTML=n>1?nf(b1,1)+'<small>m³</small>':'–';V.className='verdict';V.textContent='Bugünkü sayaç değerini ekleyince kullanım hızınız ve dönem sonu tahmini hesaplanır.'+(n>1?' 1. kademede kalmak için günde ortalama '+nf(b1/c.D,2)+' m³ (≈'+nf(b1/c.D*1000,0)+' litre).':'')}
   else if(c.rem<=0){$('bigLab').textContent='Dönem tamamlandı';$('big').innerHTML=nf(c.used,1)+'<small>m³</small>';V.className='verdict'+(b.tier?' hot':'');V.textContent='Bu dönem '+tn(b.tier)+' kapandı. Tahmini fatura '+tl(b.total)+'.'}
   else if(n===1){$('bigLab').textContent='Bu hızla dönem sonu';$('big').innerHTML=nf(c.proj,1)+'<small>m³</small>';V.className='verdict';V.innerHTML='Şu anki hızınız günde '+nf(c.pace,2)+' m³ (≈'+nf(c.pace*1000,0)+' litre). Tahmini fatura <b>'+tl(b.total)+'</b>.'}
   else{const perDay=left1>0?left1/c.rem:0;
@@ -278,13 +280,13 @@ function render(){
     b.parts.map((q,i)=>q>0?'<tr><td>'+(n>1?(i+1)+'. kademe: ':'')+nf(q,1)+' m³ × '+nf(T.t[i].w+T.t[i].a)+' TL (su + atıksu)</td><td class="n">'+tl(q*(T.t[i].w+T.t[i].a)*(1-S.disc/100))+'</td></tr>':'').join('')+
     '<tr><td>KDV (su %'+nf(T.kw,0)+', atıksu %'+nf(T.ka,0)+')</td><td class="n">'+tl(b.kdv)+'</td></tr><tr><td>ÇTV ('+nf(T.ctv)+' TL/m³)</td><td class="n">'+tl(b.ctv)+'</td></tr>'+
     '<tr><td><b>Toplam</b></td><td class="n"><b>'+tl(b.total)+'</b></td></tr></tbody>';
-  ozet({lab:$('bigLab').textContent,big:[...$('big').childNodes].map(n=>n.textContent.trim()).join(' '),text:V.textContent,hot:!!b.tier});
+  ozet({lab:$('bigLab').textContent,big:[...$('big').childNodes].map(n=>n.textContent.trim()).join(' '),text:V.textContent,hot:c.late||!!b.tier});
 }
 function renderReads(){
   const list=S.lastD?[{d:S.lastD,v:S.lastV,first:true}].concat(S.reads.slice().sort((a,b)=>dn(a.d)-dn(b.d))):[];
   let prev=list[0];
   $('reads').innerHTML=list.map(r=>{let info='Son fatura okuması';
-    if(!r.first){if(dn(r.d)<=dn(S.lastD))info='Fatura okumasından önce; hesaba katılmaz';else{const diff=r.v-prev.v,days=dn(r.d)-dn(prev.d);info='+'+nf(diff,1)+' m³'+(days>0?' · günde '+nf(diff/days,2):'');prev=r}}
+    if(!r.first){if(dn(r.d)<=dn(S.lastD))info='Fatura okumasından önce; hesaba katılmaz';else if(S.nextD&&dn(r.d)>dn(S.nextD))info='Dönem sonundan sonra';else{const diff=r.v-prev.v,days=dn(r.d)-dn(prev.d);info='+'+nf(diff,1)+' m³'+(days>0?' · günde '+nf(diff/days,2):'');prev=r}}
     return '<li><span><b>'+esc(fd(r.d))+'</b></span><span>'+nf(r.v,1)+' m³</span><span class="src">'+esc(info)+'</span>'+(r.first?'':'<button type="button" data-d="'+esc(r.d)+'" aria-label="'+esc(fd(r.d))+' okumasını sil">Sil</button>')+'</li>'}).join('');
 }
 window.__su={bill,calc,get S(){return S}};

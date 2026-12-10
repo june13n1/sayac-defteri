@@ -80,6 +80,7 @@ function demo(){
     f.onload=()=>{setTimeout(()=>{f.remove();render();if(--left===0){$('demoB').disabled=false;bars()}},400)};document.body.appendChild(f)});
 }
 function clearDemo(){
+  if(!confirm('Örnek veriler silinsin mi? Bu sırada sayfalara girdiğiniz okumalar da silinir.'))return;
   try{Object.keys(localStorage).filter(k=>k.startsWith('sayac-')&&!k.endsWith('-hava')).forEach(k=>localStorage.removeItem(k))}catch(_){}
   render();bars();
 }

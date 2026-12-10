@@ -144,13 +144,17 @@ const parseTR=s=>{s=String(s??'').trim().replace(/\s/g,'');if(!s)return NaN;if(s
 const inTR=v=>Number.isFinite(v)?String(v).replace('.',','):'';
 // Son kaynak başlangıcı: sınırın aşıldığı okuma ayından sonraki 3. ayın 1'i
 const skStart=d=>{const [y,m]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1+3,1));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-01'};
+// Sınırın aşıldığı günden sonraki ilk fatura okuması: sayaç her ay aşağı yukarı başlangıç okumasının gününde okunur
+const billAfter=(d,base)=>{const g=Number(base.split('-')[2]);let [y,m]=d.split('-').map(Number);
+  const at=(y,m)=>{const t=new Date(Date.UTC(y,m-1,1));const yy=t.getUTCFullYear(),mm=t.getUTCMonth()+1;const last=new Date(Date.UTC(yy,mm,0)).getUTCDate();return yy+'-'+pad(mm)+'-'+pad(Math.min(g,last))};
+  let c=at(y,m);if(dn(c)<dn(d))c=at(y,m+1);return c};
 
 let S;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 const DEMO=new URLSearchParams(location.search).has('demo');
 function boot(){
   let j=null;try{j=JSON.parse(localStorage.getItem(KEY))||JSON.parse(localStorage.getItem(OLDKEY))}catch(_){}
-  if(!j&&DEMO){const t=dn(today());j={baseD:ds(t-45),baseV:10000,reads:[{d:ds(t-20),v:10228},{d:today(),v:10419}]};localStorage.setItem(KEY,JSON.stringify(j))}
+  if(!j&&DEMO){const t=dn(today()),b=dn('2026-12-01'),n=Math.max(2,t-b);j={baseD:ds(b),baseV:10000,reads:[{d:ds(b+Math.round(n/2)),v:10000+Math.round(n/2*9.1)},{d:today(),v:10000+Math.round(n*9.3)}]};localStorage.setItem(KEY,JSON.stringify(j))}
   S=Object.assign({baseD:'',baseV:NaN,y26:NaN,reads:[],pL:3.24,pH:4.86},j||{});
   ['baseV','y26','pL','pH'].forEach(k=>{if(typeof S[k]!=='number')S[k]=NaN});
   if(!Number.isFinite(S.pL))S.pL=3.24;if(!Number.isFinite(S.pH))S.pH=4.86;
@@ -183,9 +187,15 @@ function calc(){
   const e=r?Math.min(D,dn(r.d)-dn(S.baseD)):0,used=r?r.v-S.baseV:0;
   const rem=D-e,pace=e>0?used/e:NaN,proj=Number.isFinite(pace)?used+pace*rem:NaN;
   const perDay=rem>0?(LIM-used)/rem:NaN;
-  let cross=null;if(Number.isFinite(pace)&&pace>0&&proj>LIM){cross=used>=LIM?r.d:ds(dn(r.d)+Math.ceil((LIM-used)/pace))}
+  let cross=null;
+  if(used>=LIM){// Okumalar arasında doğrusal: sınırı geçen ilk okumayla öncekinin arası
+    const rs=[{d:S.baseD,v:S.baseV}].concat(S.reads.filter(x=>dn(x.d)>dn(S.baseD)).sort((a,b)=>dn(a.d)-dn(b.d)));
+    const i=rs.findIndex(x=>x.v-S.baseV>=LIM),a=rs[i-1],b=rs[i];
+    cross=ds(dn(a.d)+Math.ceil((LIM-(a.v-S.baseV))/((b.v-a.v)/(dn(b.d)-dn(a.d)))))}
+  else if(Number.isFinite(pace)&&pace>0&&proj>LIM)cross=ds(dn(r.d)+Math.ceil((LIM-used)/pace));
+  const billD=cross?billAfter(cross,S.baseD):null,sk=billD?skStart(billD):null;
   const month=Number.isFinite(pace)?Math.min(pace,DAYK)*30*S.pL+Math.max(0,pace-DAYK)*30*S.pH:NaN;
-  return{end,D,r,e,used,rem,pace,proj,perDay,cross,month};
+  return{end,D,r,e,used,rem,pace,proj,perDay,cross,billD,sk,month};
 }
 function ozet(o){try{localStorage.setItem(KEY+'-ozet',JSON.stringify(Object.assign({t:Date.now()},o)))}catch(_){}}
 function render(){
@@ -200,18 +210,21 @@ function render(){
     $('track').innerHTML='';$('kv').innerHTML='';$('perT').textContent='2027 sayım yılı';
     ozet({lab:'Yıllık sınır 3.000 kWh',big:nf(LIM/365,1)+' kWh/gün',text:w26?'2026 toplamı sınırı aşıyor: 2027’de son kaynak tarifesi.':'Aralık 2026 faturasındaki okumayı girince sayım başlar.',hot:w26});return}
   $('perT').textContent=fd(S.baseD)+' – '+fd(c.end)+' (tahmini son okuma)';
+  const wrongBase=!S.baseD.startsWith('2026-12');
   if(!c.r){$('bigLab').textContent='Kalan '+c.rem+' günde ortalama en fazla';$('big').innerHTML=nf(LIM/c.D,1)+'<small>kWh/gün</small>';V.className='verdict'+(w26?' hot':'');
     V.textContent=(w26?'2026 toplamınız sınırı aştığı için 2027’de son kaynak tarifesine geçeceksiniz. ':'')+'Sayaçtaki bugünkü toplam endeksi ekleyince kullanım hızınız hesaplanır.'}
   else{
     const over=c.used>=LIM;
-    $('bigLab').textContent=over?'Yıllık sınır aşıldı':'Kalan '+c.rem+' günde günlük bütçeniz';
-    $('big').innerHTML=over?nf(c.used)+'<small>kWh</small>':nf(Math.floor(c.perDay*10)/10,1)+'<small>kWh/gün</small>';
+    const done=c.rem<=0;
+    $('bigLab').textContent=over?'Yıllık sınır aşıldı':done?'Sayım yılı tamamlandı':'Kalan '+c.rem+' günde günlük bütçeniz';
+    $('big').innerHTML=over||done?nf(c.used)+'<small>kWh</small>':nf(Math.floor(c.perDay*10)/10,1)+'<small>kWh/gün</small>';
     const bad=c.proj>LIM;V.className='verdict'+(bad||w26?' hot':'');
     V.innerHTML=(w26?'<b>2026 toplamınız 3.000 kWh’yi aştı;</b> 2027’de son kaynak tarifesine geçeceksiniz. ':'')+
-      'Şu anki hızınız günde '+nf(c.pace,1)+' kWh. '+(over?'3.000 kWh aşıldı; son kaynak tarifesi '+fd(skStart(c.r.d))+'’de başlar.':
-      bad?'Bu hızla yıl sonu ≈'+nf(c.proj)+' kWh: sınır <b>'+esc(fd(c.cross))+'</b> civarında aşılır, son kaynak tarifesi yaklaşık <b>'+esc(fd(skStart(c.cross)))+'</b>’de başlar. Kalan günlerde günde '+nf(Math.floor(c.perDay*10)/10,1)+' kWh altında kalın.':
+      'Şu anki hızınız günde '+nf(c.pace,1)+' kWh. '+(over?'3.000 kWh '+esc(fd(c.cross))+' civarında aşıldı. Bunu gösteren fatura okuması ≈'+esc(fd(c.billD))+'; son kaynak tarifesi <b>'+esc(fd(c.sk))+'</b>’de başlar.':
+      bad?'Bu hızla yıl sonu ≈'+nf(c.proj)+' kWh: sınır <b>'+esc(fd(c.cross))+'</b> civarında aşılır. Bunu gösteren fatura okuması ≈'+esc(fd(c.billD))+' olacağı için son kaynak tarifesi yaklaşık <b>'+esc(fd(c.sk))+'</b>’de başlar. Kalan günlerde günde '+nf(Math.floor(c.perDay*10)/10,1)+' kWh altında kalın.':
       'Bu hızla yıl sonu ≈'+nf(c.proj)+' kWh: <b>sınırın altında kalıyorsunuz.</b>')+
       (c.pace>DAYK?' Günde 8 kWh’yi geçtiğiniz için fazlası yüksek fiyattan.':'')}
+  if(wrongBase)V.innerHTML+=' <b>Not:</b> 2027 sayımı Aralık 2026 faturasındaki okumadan başlar; girdiğiniz başlangıç ('+esc(fd(S.baseD))+') Aralık 2026 değil, sonuç kayabilir.';
   const mx=Math.max(LIM,c.proj||0,c.used)*1.12,pct=v=>Math.max(0,Math.min(100,v/mx*100));
   const P=Number.isFinite(c.proj)?c.proj:c.used;
   $('track').innerHTML='<div class="fill'+(P>LIM?' over':'')+'" style="width:'+pct(P)+'%"></div><div class="used" style="width:'+pct(c.used)+'%"></div><div class="lim" style="left:calc('+pct(LIM)+'% - 1px)"></div>';
@@ -225,7 +238,7 @@ function renderReads(){
     if(!r.first){if(dn(r.d)<=dn(S.baseD))info='Başlangıçtan önce; hesaba katılmaz';else{const diff=r.v-prev.v,days=dn(r.d)-dn(prev.d);info='+'+nf(diff)+' kWh'+(days>0?' · günde '+nf(diff/days,1):'');prev=r}}
     return '<li><span><b>'+esc(fd(r.d))+'</b></span><span>'+nf(r.v,1)+' kWh</span><span class="src">'+esc(info)+'</span>'+(r.first?'':'<button type="button" data-d="'+esc(r.d)+'" aria-label="'+esc(fd(r.d))+' okumasını sil">Sil</button>')+'</li>'}).join('');
 }
-window.__el={calc,skStart,get S(){return S}};
+window.__el={calc,skStart,billAfter,get S(){return S}};
 boot();
 try{if(localStorage.getItem('sayac-demo'))document.getElementById('demoNote').hidden=false;}catch(_){}
 }
