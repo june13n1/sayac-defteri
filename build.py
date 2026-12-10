@@ -49,8 +49,8 @@ if preset_file.exists():
     preset = json.loads(preset_file.read_text(encoding="utf-8"))
     lock = {"il": "SAKARYA", "ilce": "HENDEK", "key": "hendek-dogalgaz-v1", "geo": {"lat": 40.80, "lon": 30.75}}
     out = render(lock, preset)
-    out = (out.replace("<title>Doğalgaz Limit Takibi</title>", "<title>Hendek Doğalgaz</title>")
-              .replace("<h1>Doğalgaz limit takibi</h1>", "<p style=\"margin:0 0 8px\"><a href=\"ev.html\" style=\"color:#fff\">← Ev takibi</a></p><h1>Hendek doğalgaz takibi</h1>"))
-    assert "<title>Hendek Doğalgaz</title>" in out and "<h1>Hendek doğalgaz takibi</h1>" in out
+    out = (out.replace("<title>Doğalgaz Limit Takibi</title>", "<title>Doğalgaz · Sayaç Defteri</title>")
+              .replace("<h1>Doğalgaz limit takibi</h1>", "<p style=\"margin:0 0 8px\"><a href=\"ev.html\" style=\"color:#fff\">← Sayaç Defteri</a></p><h1>Hendek doğalgaz takibi</h1>"))
+    assert "<title>Doğalgaz · Sayaç Defteri</title>" in out and "<h1>Hendek doğalgaz takibi</h1>" in out
     (HERE / "hendek.html").write_text(out, encoding="utf-8")
     print("hendek.html yazıldı (Sakarya / Hendek, kişisel açılış verisiyle)")

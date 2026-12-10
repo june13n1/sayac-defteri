@@ -1,4 +1,4 @@
-# Hendek ev takibi
+# Sayaç Defteri
 
 Doğalgaz, elektrik, su ve yıllık ödemeleri takip eden, internet sunucusu gerektirmeyen HTML sayfaları. Sayacınızı okuyup endeksi girersiniz; sayfa bu dönemde pahalı kademeye geçip geçmeyeceğinizi ve günde ne kadar kullanabileceğinizi gösterir. Veriler yalnızca tarayıcınızda (localStorage) saklanır, hiçbir yere gönderilmez.
 
