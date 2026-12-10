@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build": "python build.py .",
-    "test": "node --test test/"
+    "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
     "jsdom": "^31.1.0"
