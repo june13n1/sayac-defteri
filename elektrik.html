@@ -82,6 +82,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
   </div>
 </div></header>
 <main>
+<p id="demoNote" hidden style="margin:0;padding:10px max(5vw,16px);background:#fff6dc;color:#5a4000;font-size:15px">Örnek veriler gösteriliyor. Kendi verilerinizi girmeden önce <a href="index.html" style="color:inherit">ana sayfadan</a> temizleyin.</p>
 <section class="band"><div class="wrap grid2">
   <div>
     <h2 class="sec">Sayaç</h2>
@@ -146,8 +147,10 @@ const skStart=d=>{const [y,m]=d.split('-').map(Number);const t=new Date(Date.UTC
 
 let S;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
+const DEMO=new URLSearchParams(location.search).has('demo');
 function boot(){
   let j=null;try{j=JSON.parse(localStorage.getItem(KEY))||JSON.parse(localStorage.getItem(OLDKEY))}catch(_){}
+  if(!j&&DEMO){const t=dn(today());j={baseD:ds(t-45),baseV:10000,reads:[{d:ds(t-20),v:10228},{d:today(),v:10419}]};localStorage.setItem(KEY,JSON.stringify(j))}
   S=Object.assign({baseD:'',baseV:NaN,y26:NaN,reads:[],pL:3.24,pH:4.86},j||{});
   ['baseV','y26','pL','pH'].forEach(k=>{if(typeof S[k]!=='number')S[k]=NaN});
   if(!Number.isFinite(S.pL))S.pL=3.24;if(!Number.isFinite(S.pH))S.pH=4.86;
@@ -224,6 +227,7 @@ function renderReads(){
 }
 window.__el={calc,skStart,get S(){return S}};
 boot();
+try{if(localStorage.getItem('sayac-demo'))document.getElementById('demoNote').hidden=false;}catch(_){}
 }
 </script>
 </body>

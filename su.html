@@ -83,6 +83,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
   </div>
 </div></header>
 <main>
+<p id="demoNote" hidden style="margin:0;padding:10px max(5vw,16px);background:#fff6dc;color:#5a4000;font-size:15px">Örnek veriler gösteriliyor. Kendi verilerinizi girmeden önce <a href="index.html" style="color:inherit">ana sayfadan</a> temizleyin.</p>
 <section class="band"><div class="wrap grid2">
   <div>
     <h2 class="sec">Sayaç</h2>
@@ -161,8 +162,11 @@ let S;
 function load(){for(const k of [KEY,OLDKEY]){try{const j=JSON.parse(localStorage.getItem(k));if(j&&typeof j==='object')return j}catch(_){}}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 function okTar(t){return t&&Array.isArray(t.t)&&t.t.length>=1&&t.t.every((x,i)=>Number.isFinite(x.w)&&x.w>=0&&Number.isFinite(x.a)&&x.a>=0&&(i===t.t.length-1?x.to==null:Number.isFinite(x.to)&&x.to>0))}
+const DEMO=new URLSearchParams(location.search).has('demo');
 function boot(){
-  const j=load()||{};
+  let j=load();
+  if(!j&&DEMO){const t=dn(today());j={lastD:ds(t-18),lastV:1000,nextD:ds(t+12),reads:[{d:ds(t-9),v:1006.1},{d:today(),v:1012.4}],tar:clone(PRESETS['saski-k2'])}}
+  j=j||{};
   S=Object.assign({lastD:'',lastV:NaN,nextD:'',reads:[],disc:0,dil:true,gun:true,tar:null},j);
   // Eski sürüm: SASKİ fiyatları w/a dizilerinde tutuluyordu
   if(!S.tar&&Array.isArray(j.w)&&j.w.length===3){S.tar=clone(PRESETS['saski-k2']);S.tar.t.forEach((x,i)=>{x.w=j.w[i];x.a=j.a[i]});['ctv','kw','ka'].forEach(k=>{if(Number.isFinite(j[k]))S.tar[k]=j[k]})}
@@ -285,6 +289,7 @@ function renderReads(){
 }
 window.__su={bill,calc,get S(){return S}};
 boot();
+try{if(localStorage.getItem('sayac-demo'))document.getElementById('demoNote').hidden=false;}catch(_){}
 }
 </script>
 </body>

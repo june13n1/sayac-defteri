@@ -58,6 +58,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
   <h1>Yıllık ödemeler</h1>
   <p class="sub">Vergi son günleri, sigorta ve muayene yenilemeleri tek listede. 30 gün kala sarı, geçince kırmızı görünür. Ödeyince “Ödendi”ye basın; yıllık olanlar bir sonraki yıla geçer.</p>
 </div></header>
+<p id="demoNote" hidden style="margin:0;padding:10px max(5vw,16px);background:#fff6dc;color:#5a4000;font-size:15px">Örnek veriler gösteriliyor. Kendi verilerinizi girmeden önce <a href="index.html" style="color:inherit">ana sayfadan</a> temizleyin.</p>
 <main class="band"><div class="wrap grid2">
   <div>
     <h2 class="sec">Yaklaşanlar</h2>
@@ -125,8 +126,10 @@ const KINDS={
 };
 let S;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
+const DEMO=new URLSearchParams(location.search).has('demo');
 function boot(){
   let j=null;try{j=JSON.parse(localStorage.getItem(KEY))||JSON.parse(localStorage.getItem(OLDKEY))}catch(_){}
+  if(!j&&DEMO){const t=dn(today()),add=n=>{const d=new Date((t+n)*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};j={car:true,home:true,rent:false,items:[{id:'u1',k:'trafik',d:add(20),name:''},{id:'u2',k:'muayene',d:add(75),name:''},{id:'u3',k:'dask',d:add(140),name:''}],done:{}};localStorage.setItem(KEY,JSON.stringify(j))}
   S=Object.assign({car:false,home:false,rent:false,items:[],done:{}},j||{});
   if(!Array.isArray(S.items))S.items=[];if(!S.done||typeof S.done!=='object')S.done={};
   S.items=S.items.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&KINDS[x.k]);
@@ -164,6 +167,7 @@ function render(){
   try{localStorage.setItem(KEY+'-ozet',JSON.stringify({t:Date.now(),hot:late>0||open.some(x=>x.left<=14),items:open.slice(0,4).map(x=>({when:fds(x.d)+' ('+lab(x)+')',what:x.name}))}))}catch(_){}
 }
 boot();
+try{if(localStorage.getItem('sayac-demo'))document.getElementById('demoNote').hidden=false;}catch(_){}
 }
 </script>
 </body>

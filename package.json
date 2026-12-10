@@ -1,0 +1,14 @@
+{
+  "name": "sayac-defteri",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Türkiye için doğalgaz, elektrik, su ve yıllık ödeme takibi; sunucusuz HTML",
+  "license": "MIT",
+  "scripts": {
+    "build": "python build.py .",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "jsdom": "^31.1.0"
+  }
+}

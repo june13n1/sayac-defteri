@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Doğalgaz · Sayaç Defteri</title>
-<script src="kisisel.js"></script>
+<script>
+// Kişisel açılış verisi yalnızca diskten açıldığında aranır (depoda yok; web'de boşuna 404 vermesin)
+if(location.protocol==='file:')document.write('<script src="kisisel.js"><\/script>');
+</script>
 <meta name="claude:search" content="Konutlarda doğal gaz kademeli fiyat uygulaması için sayaç takip aracı. İl, son fatura okuması ve bugünkü sayaç endeksi girilince bu okuma döneminde Kademe-1 limitine ne kadar kaldığını, günde en fazla kaç m³ kullanılabileceğini ve tahmini faturayı gösterir. Gaz sayacı ve fatura görünümünde, mavi ve turuncu renkli bir hesaplayıcı; kademe hesaplayıcı, doğalgaz limit sorgulama, fatura tahmini.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
@@ -318,7 +321,7 @@ function calc(s,whatIf){
   return{late,D,e,rem,r,used,avg,allowed,altAllowed,perDayLeft,minDaily,tight,months,total,cost,cost1,div,toM3};
 }
 
-const SAMPLE=PRESET||{il:'İSTANBUL',mode:'tek',hane:24,K:1,hv:10.64,p1:1.40,p2:2.09,kdv:20,p2auto:true,lastD:'2026-11-20',lastV:4182.315,nextD:'2026-12-20',reads:[{d:'2026-11-28',v:4219.84},{d:'2026-12-08',v:4277.4}],ov:{},sample:true,demoD:true,demoV:true,demoK:true};
+const SAMPLE=PRESET||{il:'İSTANBUL',mode:'tek',hane:24,K:1,hv:10.64,p1:1.40,p2:2.09,kdv:20,p2auto:true,lastD:ds(dn(today())-18),lastV:4182.315,nextD:ds(dn(today())+12),reads:[{d:ds(dn(today())-10),v:4219.84},{d:today(),v:4277.4}],ov:{},sample:true,demoD:true,demoV:true,demoK:true};
 let S;let userSlid=false;
 const KEY='sayac-dogalgaz-v1';
 // Eski sürümlerin kayıtları: ilk açılışta yeni anahtara taşınır
@@ -332,6 +335,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 function boot(saved){
   const src=saved&&saved.il?saved:load();
   S=Object.assign(structuredClone(SAMPLE),src||{});
+  const demo=!src&&!PRESET&&new URLSearchParams(location.search).has('demo');
   if(src&&src.demoD===undefined){S.demoD=src.demoBase!==false&&src.lastD===SAMPLE.lastD;S.demoV=src.demoBase!==false&&src.lastV===SAMPLE.lastV}
   delete S.demoBase;
   if(src&&src.demoK===undefined)S.demoK=!(src.K>0&&src.K!==1);
@@ -349,6 +353,7 @@ function boot(saved){
   if(PRESET)$('reset').hidden=true;
   if(!(S.geo&&Number.isFinite(S.geo.lat)&&Number.isFinite(S.geo.lon)))S.geo=null;
   bind();bindExp();bindLoc();fill();render(true);
+  if(demo)save();
   getWx();
 }
 // BOTAŞ toptan fiyat farkı, KDV hariç: (18,00 − 10,625) TL/Sm³ ÷ 10,64 kWh/Sm³

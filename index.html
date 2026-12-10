@@ -30,6 +30,11 @@ a.card:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .list{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px}
 .list b{white-space:nowrap}
 footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+.intro{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px;background:var(--blue2)}
+.intro.demo{background:light-dark(#fff6dc,#3a3217)}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -38,6 +43,8 @@ footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
   <p>Doğalgaz, elektrik, su ve yıllık ödemeler tek yerde. Bir karta tıklayıp okuma ekleyin; özetler burada güncellenir.</p>
 </div></header>
 <main class="band"><div class="wrap">
+  <div class="intro" id="intro" hidden><span>İlk kez mi açıyorsunuz? Sayfaların dolu hâlini örnek verilerle görebilirsiniz.</span><button class="btn" type="button" id="demoB">Örnek verilerle göster</button></div>
+  <div class="intro demo" id="demoBar" hidden role="status"><span>Örnek veriler gösteriliyor. Kendi verilerinizi girmeden önce temizleyin.</span><button class="btn ghost" type="button" id="clearB">Örnek verileri temizle</button></div>
   <div class="cards" id="cards"></div>
 </div></main>
 <footer class="band"><div class="wrap">
@@ -62,8 +69,25 @@ function render(){
       '<span class="big">'+esc(o.big||'–')+'</span><span class="t">'+esc(o.text||o.lab||'')+'</span>';
     return '<a class="card '+(o.hot?'hot':'ok')+'" href="'+c.href+'"><h2>'+esc(c.name)+'</h2>'+(o.lab&&!o.items?'<span class="t" style="color:var(--mut)">'+esc(o.lab)+'</span>':'')+body+'<span class="age">'+esc(age(o.t))+'</span></a>'}).join('');
 }
-render();
-addEventListener('storage',render);
+// Örnek veri: her sayfa ?demo=1 ile ve kayıt yoksa kendi örneğini kaydeder; gizli çerçevelerde açılıp özet yazar
+const DATA=['sayac-dogalgaz-v1','sayac-elektrik-v1','sayac-su-v1','sayac-takvim-v1','hendek-dogalgaz-v1','hendek-elektrik-v1','hendek-su-v1','hendek-takvim-v1','dogalgaz-limit-v1'];
+const has=k=>{try{return !!localStorage.getItem(k)}catch(_){return false}};
+function bars(){const d=has('sayac-demo');$('demoBar').hidden=!d;$('intro').hidden=d||DATA.some(has)}
+function demo(){
+  try{localStorage.setItem('sayac-demo','1')}catch(_){return}
+  $('demoB').disabled=true;let left=CARDS.length;
+  CARDS.forEach(c=>{const f=document.createElement('iframe');f.hidden=true;f.title='';f.src=c.href+'?demo=1';
+    f.onload=()=>{setTimeout(()=>{f.remove();render();if(--left===0){$('demoB').disabled=false;bars()}},400)};document.body.appendChild(f)});
+}
+function clearDemo(){
+  try{Object.keys(localStorage).filter(k=>k.startsWith('sayac-')&&!k.endsWith('-hava')).forEach(k=>localStorage.removeItem(k))}catch(_){}
+  render();bars();
+}
+$('demoB').addEventListener('click',demo);
+$('clearB').addEventListener('click',clearDemo);
+render();bars();
+if(new URLSearchParams(location.search).has('demo')&&!DATA.some(has))demo();
+addEventListener('storage',()=>{render();bars()});
 addEventListener('pageshow',render);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 }
