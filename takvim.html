@@ -54,7 +54,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </head>
 <body>
 <header class="band top"><div class="wrap">
-  <p style="margin:0 0 8px"><a href="ev.html">← Sayaç Defteri</a></p>
+  <p style="margin:0 0 8px"><a href="index.html">← Sayaç Defteri</a></p>
   <h1>Yıllık ödemeler</h1>
   <p class="sub">Vergi son günleri, sigorta ve muayene yenilemeleri tek listede. 30 gün kala sarı, geçince kırmızı görünür. Ödeyince “Ödendi”ye basın; yıllık olanlar bir sonraki yıla geçer.</p>
 </div></header>
@@ -93,7 +93,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </div></footer>
 <script>
 {
-const KEY='hendek-takvim-v1';
+const KEY='sayac-takvim-v1',OLDKEY='hendek-takvim-v1';
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -126,7 +126,7 @@ const KINDS={
 let S;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 function boot(){
-  let j=null;try{j=JSON.parse(localStorage.getItem(KEY))}catch(_){}
+  let j=null;try{j=JSON.parse(localStorage.getItem(KEY))||JSON.parse(localStorage.getItem(OLDKEY))}catch(_){}
   S=Object.assign({car:false,home:false,rent:false,items:[],done:{}},j||{});
   if(!Array.isArray(S.items))S.items=[];if(!S.done||typeof S.done!=='object')S.done={};
   S.items=S.items.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&KINDS[x.k]);

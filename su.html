@@ -65,9 +65,9 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </head>
 <body>
 <header class="band top"><div class="wrap">
-  <p style="margin:0 0 8px"><a href="ev.html">← Sayaç Defteri</a></p>
-  <h1>Hendek su takibi</h1>
-  <p class="sub">SASKİ konut tarifesi kademeli: 15 m³’ten sonrası 1,5 kat, 30 m³’ten sonrası 2 kat pahalı. Sayacı okuyun, bu dönemde hangi kademeye gittiğinizi görün.</p>
+  <p style="margin:0 0 8px"><a href="index.html">← Sayaç Defteri</a></p>
+  <h1>Su takibi</h1>
+  <p class="sub">Çoğu belediyenin konut su tarifesi kademeli: belli bir m³’ten sonrası daha pahalı. Faturanızdaki tarifeyi bir kez girin, sayacı okuyun, bu dönemde hangi kademeye gittiğinizi görün.</p>
   <div class="hero">
     <div>
       <div class="lab" id="bigLab">–</div>
@@ -106,36 +106,43 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
   </div>
   <div>
     <h2 class="sec">Tarife</h2>
-    <p class="note">Hendek merkez SASKİ’de Konut‑2 grubunda. Faturanızdaki fiyatlar farklıysa aşağıdan düzeltin.</p>
+    <p class="note">Her il ve ilçenin su idaresi kendi tarifesini belirler. Faturanızın arkasındaki kademe sınırlarını ve m³ fiyatlarını yazın ya da hazır tarifeyi seçin.</p>
     <div class="pan">
       <div class="f">
-        <label for="disc">İndirim (%)<input type="text" id="disc" inputmode="decimal" autocomplete="off"><span>Şehit yakını, gazi, engelli: %65 (Kasım 2026 kararı)</span></label>
+        <label for="preset">Hazır tarife<select id="preset"><option value="">Seçin…</option></select></label>
+        <label for="disc">İndirim (%)<input type="text" id="disc" inputmode="decimal" autocomplete="off"><span>Şehit yakını, gazi, engelli indirimi varsa</span></label>
       </div>
+      <p class="src" id="tarName" style="margin:0 0 12px"></p>
       <div class="f">
         <div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600"><span id="mL">Kademe nasıl uygulanıyor</span><div class="seg" role="group" aria-labelledby="mL"><button type="button" id="mDil" aria-pressed="true">Dilimli</button><button type="button" id="mTum" aria-pressed="false">Tümü üst kademe</button></div><span style="font-weight:400;color:var(--mut);font-size:13px">Dilimli: her m³ kendi kademesinden. Faturanızdaki satırlara bakın.</span></div>
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600"><span id="gL">Kademe sınırları</span><div class="seg" role="group" aria-labelledby="gL"><button type="button" id="gOn" aria-pressed="true">Gün sayısına göre</button><button type="button" id="gOff" aria-pressed="false">Sabit 15 / 30</button></div><span style="font-weight:400;color:var(--mut);font-size:13px">Gün sayısına göre: 30 günde 15 m³, 35 günde 17,5 m³.</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600"><span id="gL">Kademe sınırları</span><div class="seg" role="group" aria-labelledby="gL"><button type="button" id="gOn" aria-pressed="true">Gün sayısına göre</button><button type="button" id="gOff" aria-pressed="false">Sabit</button></div><span style="font-weight:400;color:var(--mut);font-size:13px">Gün sayısına göre: sınır 30 gün içindir; 35 günlük dönemde 7/6’sı.</span></div>
       </div>
-      <details><summary>Birim fiyatlar (TL/m³, KDV hariç)</summary>
+      <details id="tarD"><summary>Kademeler ve birim fiyatlar (TL/m³, KDV hariç)</summary>
         <div class="scroll"><table id="prices"></table></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost" type="button" id="addT">Kademe ekle</button></div>
+        <p class="err" id="tarErr" role="alert" hidden></p>
         <div class="f" style="margin-top:12px">
           <label for="ctv">ÇTV (TL/m³)<input type="text" id="ctv" inputmode="decimal" autocomplete="off"></label>
           <label for="kw">Su KDV (%)<input type="text" id="kw" inputmode="decimal" autocomplete="off"></label>
           <label for="ka">Atıksu KDV (%)<input type="text" id="ka" inputmode="decimal" autocomplete="off"></label>
         </div>
-        <button class="btn ghost" type="button" id="defP">SASKİ 1 Aralık 2026 fiyatlarına dön</button>
+        <p class="src">Su için KDV %1, atıksu için %10 (3065 sayılı Kanun). ÇTV konutta su faturasından m³ başına alınır; tutarı belediyeye göre değişir.</p>
       </details>
     </div>
-    <p class="warn" style="margin-top:16px">İlk faturanızla karşılaştırın: SASKİ’nin kademeyi her m³’e mi tüm tüketime mi uyguladığı ve sınırları gün sayısına göre oranlayıp oranlamadığı resmî tarifede yazmıyor. Faturanızla tutmazsa yukarıdaki iki seçimi değiştirin.</p>
+    <p class="warn" style="margin-top:16px">İlk faturanızla karşılaştırın: idarenizin kademeyi her m³’e mi tüm tüketime mi uyguladığı ve sınırları gün sayısına göre oranlayıp oranlamadığı çoğu tarifede yazmıyor. Faturanızla tutmazsa yukarıdaki iki seçimi değiştirin.</p>
   </div>
 </div></section>
 </main>
 <footer class="band"><div class="wrap">
-  Kaynak: <a href="https://www.sakarya-saski.gov.tr/icerik/157">SASKİ güncel su fiyatları</a> · <a href="https://webfiles.sakarya-saski.gov.tr/host/gallery/e2a3e5b0-632b-4dd9-9f10-ac6e24d74071.pdf">1 Aralık 2026 tarife listesi (PDF)</a>. Köyden mahalleye dönen yerler (İBF) ve eski beldeler farklı tarifededir. Bu sayfa tahmindir, resmî fatura değildir.
+  Hazır tarife kaynağı: <a href="https://www.sakarya-saski.gov.tr/icerik/157">SASKİ güncel su fiyatları</a> · <a href="https://webfiles.sakarya-saski.gov.tr/host/gallery/e2a3e5b0-632b-4dd9-9f10-ac6e24d74071.pdf">1 Aralık 2026 tarife listesi (PDF)</a>. Bu sayfa tahmindir, resmî fatura değildir.
 </div></footer>
 <script>
 {
-const KEY='hendek-su-v1';
-const DEF={w:[26.53,39.80,53.06],a:[10.61,15.92,21.22],ctv:4,kw:1,ka:10};
+const KEY='sayac-su-v1',OLDKEY='hendek-su-v1';
+// Hazır tarifeler: kademe üst sınırı (m³/ay; son kademe sınırsız), su ve atıksu TL/m³ KDV hariç
+const PRESETS={
+  'saski-k2':{ad:'Sakarya SASKİ Konut‑2 (Hendek, Akyazı, Karapürçek, Geyve, Pamukova, Taraklı) · 1 Aralık 2026',t:[{to:15,w:26.53,a:10.61},{to:30,w:39.80,a:15.92},{to:null,w:53.06,a:21.22}],ctv:4,kw:1,ka:10}
+};
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const $=id=>document.getElementById(id);
 const nf=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
@@ -148,31 +155,38 @@ const ds=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()+'-'+pad(t.getUT
 const fd=s=>{const [y,m,d]=s.split('-').map(Number);return d+' '+AY[m-1]+' '+y};
 const parseTR=s=>{s=String(s??'').trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=Number(s);return Number.isFinite(v)?v:NaN};
 const inTR=v=>Number.isFinite(v)?String(v).replace('.',','):'';
+const clone=o=>JSON.parse(JSON.stringify(o));
 
 let S;
-function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(_){return null}}
+function load(){for(const k of [KEY,OLDKEY]){try{const j=JSON.parse(localStorage.getItem(k));if(j&&typeof j==='object')return j}catch(_){}}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
+function okTar(t){return t&&Array.isArray(t.t)&&t.t.length>=1&&t.t.every((x,i)=>Number.isFinite(x.w)&&x.w>=0&&Number.isFinite(x.a)&&x.a>=0&&(i===t.t.length-1?x.to==null:Number.isFinite(x.to)&&x.to>0))}
 function boot(){
   const j=load()||{};
-  S=Object.assign({lastD:'',lastV:NaN,nextD:'',reads:[],disc:0,dil:true,gun:true,w:DEF.w.slice(),a:DEF.a.slice(),ctv:DEF.ctv,kw:DEF.kw,ka:DEF.ka},j);
+  S=Object.assign({lastD:'',lastV:NaN,nextD:'',reads:[],disc:0,dil:true,gun:true,tar:null},j);
+  // Eski sürüm: SASKİ fiyatları w/a dizilerinde tutuluyordu
+  if(!S.tar&&Array.isArray(j.w)&&j.w.length===3){S.tar=clone(PRESETS['saski-k2']);S.tar.t.forEach((x,i)=>{x.w=j.w[i];x.a=j.a[i]});['ctv','kw','ka'].forEach(k=>{if(Number.isFinite(j[k]))S.tar[k]=j[k]})}
+  delete S.w;delete S.a;delete S.ctv;delete S.kw;delete S.ka;
+  if(S.tar&&!okTar(S.tar))S.tar=null;
   if(!Array.isArray(S.reads))S.reads=[];
   S.reads=S.reads.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.d)&&Number.isFinite(r.v));
-  if(!(Array.isArray(S.w)&&S.w.length===3&&S.w.every(Number.isFinite)))S.w=DEF.w.slice();
-  if(!(Array.isArray(S.a)&&S.a.length===3&&S.a.every(Number.isFinite)))S.a=DEF.a.slice();
   if(typeof S.lastV!=='number')S.lastV=NaN;
-  bind();fill();render();
+  $('preset').innerHTML='<option value="">Seçin…</option>'+Object.entries(PRESETS).map(([k,v])=>'<option value="'+k+'">'+esc(v.ad)+'</option>').join('')+'<option value="bos">Kendi faturamdan gireceğim (boş tablo)</option>';
+  save();bind();fill();render();
 }
 // Tüketim Q m³, dönem D gün → tutar dökümü
 function bill(Q,D){
-  const sc=S.gun?D/30:1,b1=15*sc,b2=30*sc;
-  const tier=Q<=b1+1e-9?0:Q<=b2+1e-9?1:2;
-  const parts=S.dil?[Math.min(Q,b1),Math.max(0,Math.min(Q,b2)-b1),Math.max(0,Q-b2)]:[0,1,2].map(i=>i===tier?Q:0);
+  const T=S.tar,sc=S.gun?D/30:1;
+  const bounds=T.t.map(x=>x.to==null?Infinity:x.to*sc);
+  let tier=bounds.findIndex(b=>Q<=b+1e-9);if(tier<0)tier=bounds.length-1;
+  const parts=T.t.map((x,i)=>{if(!S.dil)return i===tier?Q:0;const lo=i?bounds[i-1]:0;return Math.max(0,Math.min(Q,bounds[i])-lo)});
   const f=1-S.disc/100;
-  const water=parts.reduce((s,q,i)=>s+q*S.w[i],0)*f,waste=parts.reduce((s,q,i)=>s+q*S.a[i],0)*f;
-  const kdv=water*S.kw/100+waste*S.ka/100,ctv=Q*S.ctv;
-  return{b1,b2,tier,parts,water,waste,kdv,ctv,total:water+waste+kdv+ctv};
+  const water=parts.reduce((s,q,i)=>s+q*T.t[i].w,0)*f,waste=parts.reduce((s,q,i)=>s+q*T.t[i].a,0)*f;
+  const kdv=water*T.kw/100+waste*T.ka/100,ctv=Q*T.ctv;
+  return{bounds,tier,parts,water,waste,kdv,ctv,total:water+waste+kdv+ctv};
 }
 function calc(){
+  if(!S.tar)return{err:'Önce su tarifenizi girin: sağdaki “Hazır tarife”den seçin ya da faturanızdaki kademe sınırlarını ve fiyatları yazın.'};
   if(!S.lastD||!Number.isFinite(S.lastV))return{err:'Son su faturanızdaki okuma tarihini ve endeksini girin.'};
   if(!S.nextD||dn(S.nextD)<=dn(S.lastD))return{err:'Sonraki okuma tarihi son okumadan sonra olmalı.'};
   const D=dn(S.nextD)-dn(S.lastD);
@@ -186,20 +200,40 @@ function calc(){
 }
 function fill(){
   $('lastD').value=S.lastD||'';$('lastV').value=inTR(S.lastV);$('nextD').value=S.nextD||'';$('rD').value=today();$('rV').value='';
-  $('disc').value=inTR(S.disc);$('ctv').value=inTR(S.ctv);$('kw').value=inTR(S.kw);$('ka').value=inTR(S.ka);
+  $('disc').value=inTR(S.disc);
   $('mDil').setAttribute('aria-pressed',S.dil);$('mTum').setAttribute('aria-pressed',!S.dil);$('gOn').setAttribute('aria-pressed',S.gun);$('gOff').setAttribute('aria-pressed',!S.gun);
-  const names=['1. kademe','2. kademe','3. kademe'];
-  $('prices').innerHTML='<thead><tr><th>Kademe</th><th class="n">Su</th><th class="n">Atıksu</th></tr></thead><tbody>'+[0,1,2].map(i=>'<tr><td>'+names[i]+(i===0?' (1–15)':i===1?' (16–30)':' (31+)')+'</td><td class="n"><input type="text" data-k="w" data-i="'+i+'" inputmode="decimal" aria-label="'+names[i]+' su fiyatı" value="'+inTR(S.w[i])+'" style="width:7em;text-align:right"></td><td class="n"><input type="text" data-k="a" data-i="'+i+'" inputmode="decimal" aria-label="'+names[i]+' atıksu fiyatı" value="'+inTR(S.a[i])+'" style="width:7em;text-align:right"></td></tr>').join('')+'</tbody>';
+  fillTar();
+}
+function fillTar(){
+  const T=S.tar;$('preset').value='';
+  $('tarName').textContent=T?(T.ad||'Kendi girdiğiniz tarife'):'Tarife girilmedi.';
+  if(!T){$('prices').innerHTML='';$('ctv').value='';$('kw').value='';$('ka').value='';$('addT').hidden=true;$('tarD').open=false;return}
+  $('addT').hidden=T.t.length>=6;
+  const inp=(k,i,v,lab)=>'<input type="text" data-k="'+k+'" data-i="'+i+'" inputmode="decimal" autocomplete="off" aria-label="'+esc(lab)+'" value="'+inTR(v)+'" style="width:6.5em;text-align:right">';
+  $('prices').innerHTML='<thead><tr><th>Kademe</th><th class="n">Üst sınır (m³/ay)</th><th class="n">Su</th><th class="n">Atıksu</th><th></th></tr></thead><tbody>'+T.t.map((x,i)=>{const last=i===T.t.length-1,lo=i?T.t[i-1].to:0;
+    return '<tr><td>'+(i+1)+'. kademe'+(last?' ('+(lo?nf(lo,0)+'+':'hepsi')+')':'')+'</td><td class="n">'+(last?'sınırsız':inp('to',i,x.to,(i+1)+'. kademe üst sınırı'))+'</td><td class="n">'+inp('w',i,x.w,(i+1)+'. kademe su fiyatı')+'</td><td class="n">'+inp('a',i,x.a,(i+1)+'. kademe atıksu fiyatı')+'</td><td>'+(T.t.length>1?'<button type="button" class="btn ghost" data-del="'+i+'" aria-label="'+(i+1)+'. kademeyi sil" style="min-height:36px;padding:2px 10px">Sil</button>':'')+'</td></tr>'}).join('')+'</tbody>';
+  $('ctv').value=inTR(T.ctv);$('kw').value=inTR(T.kw);$('ka').value=inTR(T.ka);
 }
 function formErr(t){$('formErr').textContent=t;$('formErr').hidden=!t}
+function tarErr(t){$('tarErr').textContent=t;$('tarErr').hidden=!t}
 function bind(){
   const up=()=>{save();render()};
   const num=(id,lo,hi,cb)=>$(id).addEventListener('input',()=>{const v=parseTR($(id).value);const ok=Number.isFinite(v)&&v>=lo&&v<=hi;$(id).setAttribute('aria-invalid',String(!ok));if(ok){cb(v);up()}});
-  num('lastV',0,1e9,v=>S.lastV=v);num('disc',0,100,v=>S.disc=v);num('ctv',0,100,v=>S.ctv=v);num('kw',0,50,v=>S.kw=v);num('ka',0,50,v=>S.ka=v);
+  num('lastV',0,1e9,v=>S.lastV=v);num('disc',0,100,v=>S.disc=v);
+  num('ctv',0,100,v=>{if(S.tar)S.tar.ctv=v});num('kw',0,50,v=>{if(S.tar)S.tar.kw=v});num('ka',0,50,v=>{if(S.tar)S.tar.ka=v});
   $('lastD').addEventListener('change',()=>{if(!$('lastD').value)return;S.lastD=$('lastD').value;if(!S.nextD||dn(S.nextD)<=dn(S.lastD)){S.nextD=ds(dn(S.lastD)+30);$('nextD').value=S.nextD}up()});
   $('nextD').addEventListener('change',()=>{if($('nextD').value){S.nextD=$('nextD').value;up()}});
-  $('prices').addEventListener('input',ev=>{const i=ev.target.closest('input[data-k]');if(!i)return;const v=parseTR(i.value);const ok=Number.isFinite(v)&&v>0&&v<1000;i.setAttribute('aria-invalid',String(!ok));if(ok){S[i.dataset.k][Number(i.dataset.i)]=v;up()}});
-  $('defP').addEventListener('click',()=>{S.w=DEF.w.slice();S.a=DEF.a.slice();S.ctv=DEF.ctv;S.kw=DEF.kw;S.ka=DEF.ka;fill();up()});
+  $('preset').addEventListener('change',()=>{const k=$('preset').value;if(!k)return;
+    if(S.tar&&!confirm('Girdiğiniz tarifenin yerine bu tarife yazılsın mı?')){$('preset').value='';return}
+    S.tar=k==='bos'?{ad:'',t:[{to:15,w:0,a:0},{to:null,w:0,a:0}],ctv:0,kw:1,ka:10}:clone(PRESETS[k]);tarErr('');fillTar();if(k==='bos')$('tarD').open=true;up()});
+  $('prices').addEventListener('input',ev=>{const i=ev.target.closest('input[data-k]');if(!i||!S.tar)return;const v=parseTR(i.value),k=i.dataset.k,n=Number(i.dataset.i),T=S.tar;
+    let ok=Number.isFinite(v)&&v>=0&&v<1000;
+    if(ok&&k==='to'){const lo=n?T.t[n-1].to:0,hi=T.t[n+1]&&T.t[n+1].to!=null?T.t[n+1].to:Infinity;ok=v>lo&&v<hi;tarErr(ok?'':'Kademe sınırları artan sırada olmalı ('+(n+1)+'. kademe).')}
+    i.setAttribute('aria-invalid',String(!ok));if(ok){T.t[n][k]=v;if(T.ad&&!T.ad.endsWith(' (düzenlendi)'))T.ad+=' (düzenlendi)';$('tarName').textContent=T.ad||'Kendi girdiğiniz tarife';up()}});
+  $('prices').addEventListener('click',ev=>{const b=ev.target.closest('button[data-del]');if(!b||!S.tar)return;const n=Number(b.dataset.del),T=S.tar;
+    T.t.splice(n,1);T.t[T.t.length-1].to=null;fillTar();up()});
+  $('addT').addEventListener('click',()=>{const T=S.tar;if(!T)return;const last=T.t[T.t.length-1],prev=T.t.length>1?T.t[T.t.length-2].to:0;
+    last.to=(prev||0)+15;T.t.push({to:null,w:last.w,a:last.a});fillTar();up()});
   $('mDil').addEventListener('click',()=>{S.dil=true;fill();up()});$('mTum').addEventListener('click',()=>{S.dil=false;fill();up()});
   $('gOn').addEventListener('click',()=>{S.gun=true;fill();up()});$('gOff').addEventListener('click',()=>{S.gun=false;fill();up()});
   $('addF').addEventListener('submit',ev=>{ev.preventDefault();const d=$('rD').value,v=parseTR($('rV').value);
@@ -219,24 +253,26 @@ function render(){
   const c=calc(),V=$('verdict');
   renderReads();
   if(c.err){$('bigLab').textContent='Başlamak için';$('big').textContent='–';V.className='verdict';V.textContent=c.err;$('tiers').innerHTML='';$('bill').innerHTML='';$('perT').textContent='Okuma dönemi';ozet({lab:'Su',big:'–',text:c.err,hot:false});return}
-  const b=c.b,names=['1. kademede','2. kademede','3. kademede'];
+  const b=c.b,T=S.tar,n=T.t.length,tn=i=>n===1?'tek kademede':(i+1)+'. kademede';
   $('perT').textContent=fd(S.lastD)+' – '+fd(S.nextD)+' · '+c.D+' gün';
-  const left1=b.b1-c.used;
-  if(!c.r){$('bigLab').textContent='1. kademe sınırı bu dönem';$('big').innerHTML=nf(b.b1,1)+'<small>m³</small>';V.className='verdict';V.textContent='Bugünkü sayaç değerini ekleyince kullanım hızınız ve dönem sonu tahmini hesaplanır. 1. kademede kalmak için günde ortalama '+nf(b.b1/c.D,2)+' m³ (≈'+nf(b.b1/c.D*1000,0)+' litre).';}
-  else if(c.rem<=0){$('bigLab').textContent='Dönem tamamlandı';$('big').innerHTML=nf(c.used,1)+'<small>m³</small>';V.className='verdict'+(b.tier?' hot':'');V.textContent='Bu dönem '+names[b.tier]+' kapandı. Tahmini fatura '+tl(b.total)+'.'}
+  const b1=b.bounds[0],left1=b1-c.used;
+  if(!c.r){$('bigLab').textContent=n>1?'1. kademe sınırı bu dönem':'Bu dönem';$('big').innerHTML=n>1?nf(b1,1)+'<small>m³</small>':'–';V.className='verdict';V.textContent='Bugünkü sayaç değerini ekleyince kullanım hızınız ve dönem sonu tahmini hesaplanır.'+(n>1?' 1. kademede kalmak için günde ortalama '+nf(b1/c.D,2)+' m³ (≈'+nf(b1/c.D*1000,0)+' litre).':'')}
+  else if(c.rem<=0){$('bigLab').textContent='Dönem tamamlandı';$('big').innerHTML=nf(c.used,1)+'<small>m³</small>';V.className='verdict'+(b.tier?' hot':'');V.textContent='Bu dönem '+tn(b.tier)+' kapandı. Tahmini fatura '+tl(b.total)+'.'}
+  else if(n===1){$('bigLab').textContent='Bu hızla dönem sonu';$('big').innerHTML=nf(c.proj,1)+'<small>m³</small>';V.className='verdict';V.innerHTML='Şu anki hızınız günde '+nf(c.pace,2)+' m³ (≈'+nf(c.pace*1000,0)+' litre). Tahmini fatura <b>'+tl(b.total)+'</b>.'}
   else{const perDay=left1>0?left1/c.rem:0;
     $('bigLab').textContent=left1>0?'Kalan '+c.rem+' günde 1. kademe için günlük bütçe':'1. kademe sınırı aşıldı';
     $('big').innerHTML=left1>0?nf(perDay,2)+'<small>m³/gün</small>':nf(c.used,1)+'<small>m³</small>';
     V.className='verdict'+(b.tier?' hot':'');
-    V.innerHTML='Şu anki hızınız günde '+nf(c.pace,2)+' m³ (≈'+nf(c.pace*1000,0)+' litre). Bu hızla dönem sonu ≈'+nf(c.proj,1)+' m³: <b>'+names[b.tier]+'</b>, tahmini fatura <b>'+tl(b.total)+'</b>.'+(b.tier&&left1>0?' 1. kademede kalmak için kalan günlerde günde '+nf(perDay,2)+' m³’ü geçmeyin.':'')}
-  const mx=Math.max(b.b2*1.35,(c.proj||0)*1.1,c.used*1.1);
+    V.innerHTML='Şu anki hızınız günde '+nf(c.pace,2)+' m³ (≈'+nf(c.pace*1000,0)+' litre). Bu hızla dönem sonu ≈'+nf(c.proj,1)+' m³: <b>'+tn(b.tier)+'</b>, tahmini fatura <b>'+tl(b.total)+'</b>.'+(b.tier&&left1>0?' 1. kademede kalmak için kalan günlerde günde '+nf(perDay,2)+' m³’ü geçmeyin.':'')}
+  const fin=b.bounds.filter(Number.isFinite),top=fin.length?fin[fin.length-1]:Math.max(c.used,c.proj||0,1);
+  const mx=Math.max(top*1.35,(c.proj||0)*1.1,c.used*1.1);
   const w=v=>Math.max(0,Math.min(100,v/mx*100));
-  $('tiers').innerHTML='<div style="width:'+w(b.b1)+'%">1 · '+nf(b.b1,1)+'</div><div style="width:'+(w(b.b2)-w(b.b1))+'%">2 · '+nf(b.b2,1)+'</div><div style="flex:1">3</div>'+
+  $('tiers').innerHTML=b.bounds.map((bd,i)=>{const lo=i?b.bounds[i-1]:0;return Number.isFinite(bd)?'<div style="width:'+(w(bd)-w(lo))+'%">'+(i+1)+' · '+nf(bd,1)+'</div>':'<div style="flex:1">'+(i+1)+'</div>'}).join('')+
     '<span class="mk" style="left:0;width:'+w(c.used)+'%;background:var(--ok);opacity:.55;border-radius:8px 0 0 8px"></span>'+(Number.isFinite(c.proj)?'<span class="mk" style="left:calc('+w(c.proj)+'% - 1px);background:var(--ink)"></span>':'');
   const Q=Number.isFinite(c.proj)?c.proj:c.used;
   $('bill').innerHTML='<thead><tr><th>Dönem sonu tahmini ('+nf(Q,1)+' m³)</th><th class="n">Tutar</th></tr></thead><tbody>'+
-    b.parts.map((q,i)=>q>0?'<tr><td>'+(i+1)+'. kademe: '+nf(q,1)+' m³ × '+nf(S.w[i]+S.a[i])+' TL (su + atıksu)</td><td class="n">'+tl(q*(S.w[i]+S.a[i])*(1-S.disc/100))+'</td></tr>':'').join('')+
-    '<tr><td>KDV (su %'+nf(S.kw,0)+', atıksu %'+nf(S.ka,0)+')</td><td class="n">'+tl(b.kdv)+'</td></tr><tr><td>ÇTV ('+nf(S.ctv)+' TL/m³)</td><td class="n">'+tl(b.ctv)+'</td></tr>'+
+    b.parts.map((q,i)=>q>0?'<tr><td>'+(n>1?(i+1)+'. kademe: ':'')+nf(q,1)+' m³ × '+nf(T.t[i].w+T.t[i].a)+' TL (su + atıksu)</td><td class="n">'+tl(q*(T.t[i].w+T.t[i].a)*(1-S.disc/100))+'</td></tr>':'').join('')+
+    '<tr><td>KDV (su %'+nf(T.kw,0)+', atıksu %'+nf(T.ka,0)+')</td><td class="n">'+tl(b.kdv)+'</td></tr><tr><td>ÇTV ('+nf(T.ctv)+' TL/m³)</td><td class="n">'+tl(b.ctv)+'</td></tr>'+
     '<tr><td><b>Toplam</b></td><td class="n"><b>'+tl(b.total)+'</b></td></tr></tbody>';
   ozet({lab:$('bigLab').textContent,big:[...$('big').childNodes].map(n=>n.textContent.trim()).join(' '),text:V.textContent,hot:!!b.tier});
 }

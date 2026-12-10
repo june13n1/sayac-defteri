@@ -1,13 +1,14 @@
-"""index.src.html + limit verileri -> index.html (genel, yayınlanan sürüm)
-                                   -> hendek.html (kişisel sürüm, yalnızca bu bilgisayarda)
+"""dogalgaz.src.html + limit verileri -> dogalgaz.html (81 il, herkes için)
+                                     -> kisisel.js (yalnızca bu bilgisayarda; hendek_preset.json varsa)
 
-Kullanım:  python build.py .            (ikisini de üretir)
+Kullanım:  python build.py .
 
 Kaynaklar:
   limits.txt         BOTAŞ resmi PDF'inden çıkarılan Kasım-Aralık 2026 (revize) tablo
   limits_full.json   Nisan 2026 orijinal 12 aylık tablo
   ilce_limits.json   30 Kasım 2026 ilçe istisnaları (dağıtım şirketi tablosu)
-  hendek_preset.json kişisel sürümün açılış verisi (kişisel; yayınlanmaz)
+  il_koordinat.json  81 il merkezinin koordinatları (Open-Meteo geocoding, hava tahmini için)
+  hendek_preset.json kişisel açılış verisi (depoda yok); kisisel.js olarak yazılır
 """
 import html, json, re, sys
 from pathlib import Path
@@ -33,24 +34,21 @@ note = (f"Nisan–Ekim 2026: BOTAŞ'ın 3 Nisan 2026 tablosu ({len(orig)} il, {f
         "Kasım–Aralık 2026: BOTAŞ'ın 30 Ekim 2026 güncellemesi. "
         "2027 limitleri 8 Aralık 2026 itibarıyla açıklanmadı; 2027 ayları için 2026 tablosundaki aynı ayın değeri geçici olarak gösterilir.")
 ilce = json.loads((HERE / "ilce_limits.json").read_text(encoding="utf-8"))["ilce"]
+koord = {k: {"ad": v["ad"], "lat": v["lat"], "lon": v["lon"]}
+         for k, v in json.loads((HERE / "il_koordinat.json").read_text(encoding="utf-8")).items()}
+assert set(koord) == set(rev), f"koordinatı eksik iller: {sorted(set(rev) - set(koord))}"
 link_html = "".join(f' · <a href="{html.escape(u, quote=True)}">BOTAŞ aylık limitler (Nisan 2026 tablosu)</a>' for u in links if u.startswith("https://"))
-src = (HERE / "index.src.html").read_text(encoding="utf-8")
+src = (HERE / "dogalgaz.src.html").read_text(encoding="utf-8")
 
-def render(lock, preset):
-    return (src.replace("__REV__", js(rev)).replace("__ORIG__", js(orig)).replace("__NOTE__", js(note))
-               .replace("__ILCE__", js({"ilce": ilce})).replace("__LOCK__", js(lock)).replace("__PRESET__", js(preset))
-               .replace("__SRCLINKS__", link_html))
-
-(HERE / "index.html").write_text(render(None, None), encoding="utf-8")
-print("index.html yazıldı:", len(rev), "il revize,", len(orig), "il orijinal")
+out = (src.replace("__REV__", js(rev)).replace("__ORIG__", js(orig)).replace("__NOTE__", js(note))
+          .replace("__ILCE__", js({"ilce": ilce})).replace("__KOORD__", js(koord))
+          .replace("__SRCLINKS__", link_html))
+assert not re.search(r"__[A-Z]+__", out), "doldurulmamış yer tutucu kaldı"
+(HERE / "dogalgaz.html").write_text(out, encoding="utf-8")
+print("dogalgaz.html yazıldı:", len(rev), "il,", len(koord), "koordinat")
 
 preset_file = HERE / "hendek_preset.json"
 if preset_file.exists():
     preset = json.loads(preset_file.read_text(encoding="utf-8"))
-    lock = {"il": "SAKARYA", "ilce": "HENDEK", "key": "hendek-dogalgaz-v1", "geo": {"lat": 40.80, "lon": 30.75}}
-    out = render(lock, preset)
-    out = (out.replace("<title>Doğalgaz Limit Takibi</title>", "<title>Doğalgaz · Sayaç Defteri</title>")
-              .replace("<h1>Doğalgaz limit takibi</h1>", "<p style=\"margin:0 0 8px\"><a href=\"ev.html\" style=\"color:#fff\">← Sayaç Defteri</a></p><h1>Hendek doğalgaz takibi</h1>"))
-    assert "<title>Doğalgaz · Sayaç Defteri</title>" in out and "<h1>Hendek doğalgaz takibi</h1>" in out
-    (HERE / "hendek.html").write_text(out, encoding="utf-8")
-    print("hendek.html yazıldı (Sakarya / Hendek, kişisel açılış verisiyle)")
+    (HERE / "kisisel.js").write_text("// Kişisel açılış verisi; depoya eklenmez\nwindow.KISISEL=" + js(preset) + ";\n", encoding="utf-8")
+    print("kisisel.js yazıldı (kişisel açılış verisi)")

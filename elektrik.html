@@ -64,8 +64,8 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </head>
 <body>
 <header class="band top"><div class="wrap">
-  <p style="margin:0 0 8px"><a href="ev.html">← Sayaç Defteri</a></p>
-  <h1>Hendek elektrik takibi</h1>
+  <p style="margin:0 0 8px"><a href="index.html">← Sayaç Defteri</a></p>
+  <h1>Elektrik takibi</h1>
   <p class="sub">2027’de evlerde yıllık sınır 3.000 kWh. Aşılırsa birkaç ay sonra son kaynak tarifesine (piyasa fiyatı × 1,05) geçilir. Sayacı okuyun, yılı sınırın altında kapatmak için günde ne kadar kullanabileceğinizi görün.</p>
   <div class="hero">
     <div>
@@ -124,11 +124,11 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </div></section>
 </main>
 <footer class="band"><div class="wrap">
-  Kaynaklar: <a href="https://www.resmigazete.gov.tr/eskiler/2026/10/20261031-9.pdf">EPDK Kurul Kararı 15005 (Resmî Gazete 31.10.2026)</a> · <a href="https://www.epdk.gov.tr/Detay/Icerik/16-38/son-kaynak-tedarik-tarifesi-sktt-sikca-sorulan-">EPDK son kaynak tarifesi SSS</a>. Görevli şirket: SEPAŞ, dağıtım: SEDAŞ. Bu sayfa tahmindir, resmî fatura değildir.
+  Kaynaklar: <a href="https://www.resmigazete.gov.tr/eskiler/2026/10/20261031-9.pdf">EPDK Kurul Kararı 15005 (Resmî Gazete 31.10.2026)</a> · <a href="https://www.epdk.gov.tr/Detay/Icerik/16-38/son-kaynak-tedarik-tarifesi-sktt-sikca-sorulan-">EPDK son kaynak tarifesi SSS</a>. Sınır ve kurallar 81 ilde aynı; faturanızı ilinizin görevli tedarik şirketi keser. Bu sayfa tahmindir, resmî fatura değildir.
 </div></footer>
 <script>
 {
-const KEY='hendek-elektrik-v1',LIM=3000,DAYK=8;
+const KEY='sayac-elektrik-v1',OLDKEY='hendek-elektrik-v1',LIM=3000,DAYK=8;
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const $=id=>document.getElementById(id);
 const nf=(v,d=0)=>Number.isFinite(v)?v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
@@ -147,7 +147,7 @@ const skStart=d=>{const [y,m]=d.split('-').map(Number);const t=new Date(Date.UTC
 let S;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 function boot(){
-  let j=null;try{j=JSON.parse(localStorage.getItem(KEY))}catch(_){}
+  let j=null;try{j=JSON.parse(localStorage.getItem(KEY))||JSON.parse(localStorage.getItem(OLDKEY))}catch(_){}
   S=Object.assign({baseD:'',baseV:NaN,y26:NaN,reads:[],pL:3.24,pH:4.86},j||{});
   ['baseV','y26','pL','pH'].forEach(k=>{if(typeof S[k]!=='number')S[k]=NaN});
   if(!Number.isFinite(S.pL))S.pL=3.24;if(!Number.isFinite(S.pH))S.pH=4.86;

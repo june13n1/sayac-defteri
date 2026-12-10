@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Doğalgaz Limit Takibi</title>
+<title>Doğalgaz · Sayaç Defteri</title>
+<script src="kisisel.js"></script>
 <meta name="claude:search" content="Konutlarda doğal gaz kademeli fiyat uygulaması için sayaç takip aracı. İl, son fatura okuması ve bugünkü sayaç endeksi girilince bu okuma döneminde Kademe-1 limitine ne kadar kaldığını, günde en fazla kaç m³ kullanılabileceğini ve tahmini faturayı gösterir. Gaz sayacı ve fatura görünümünde, mavi ve turuncu renkli bir hesaplayıcı; kademe hesaplayıcı, doğalgaz limit sorgulama, fatura tahmini.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
@@ -102,6 +103,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </head>
 <body>
 <header class="band top"><div class="wrap">
+  <p style="margin:0 0 8px"><a href="index.html" style="color:#fff">← Sayaç Defteri</a></p>
   <h1>Doğalgaz limit takibi</h1>
   <p class="sub">Sayacınızdaki endeksi girin; bu okuma döneminde Kademe-1 limitinin altında kalmak için günde en fazla ne kadar gaz kullanabileceğinizi görün.</p>
   <div class="hero">
@@ -127,6 +129,11 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <main>
 <section class="band" id="wxB" hidden><div class="wrap">
   <h2 class="sec">Hava durumuna göre günlük plan</h2>
+  <form id="locF" class="f" style="align-items:end;max-width:46em" novalidate>
+    <label for="locQ"><span id="locNow" style="font-weight:600;color:var(--ink)">Hava tahmini: il merkezi</span>Konumu değiştir (ilçe)<input type="text" id="locQ" maxlength="40" autocomplete="off" placeholder="Örn. Hendek"></label>
+    <button class="btn ghost" type="submit" id="locBtn">Konumu ayarla</button>
+  </form>
+  <p class="err" id="locErr" role="alert" hidden></p>
   <p class="note" id="wxNote">Hava verisi yükleniyor…</p>
   <div class="scroll"><table id="wxT"></table></div>
   <p class="src" id="wxSrc"></p>
@@ -231,9 +238,10 @@ const REV=__REV__;
 const ORIG=__ORIG__;
 const DATA_NOTE=__NOTE__;
 const ILCE=__ILCE__;
-// Kişisel sürüm: LOCK ili sabitler, PRESET kayıt yoksa açılış verisidir (genel sürümde ikisi de null)
-const LOCK=__LOCK__;
-const PRESET=__PRESET__;
+// İl merkezlerinin koordinatları (hava tahmini için)
+const KOORD=__KOORD__;
+// Kişisel açılış verisi: aynı klasördeki kisisel.js (depoda yok) window.KISISEL'i tanımlar
+const PRESET=window.KISISEL&&typeof window.KISISEL==='object'&&window.KISISEL.il?window.KISISEL:null;
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const $=id=>document.getElementById(id);
 const nf=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
@@ -246,7 +254,7 @@ const ds=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()+'-'+pad(t.getUT
 const fd=s=>{const [y,m,d]=s.split('-').map(Number);return d+' '+AY[m-1]+' '+y};
 const dim=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
 const r2=v=>Math.round(v*100+1e-9)/100;
-const ILLER=LOCK?[LOCK.il]:Object.keys(REV).sort((a,b)=>a.localeCompare(b,'tr'));
+const ILLER=Object.keys(REV).sort((a,b)=>a.localeCompare(b,'tr'));
 const title=s=>s.toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g,c=>c.toLocaleUpperCase('tr-TR'));
 
 const parseTR=s=>{s=String(s??'').trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=Number(s);return Number.isFinite(v)?v:NaN};
@@ -312,8 +320,13 @@ function calc(s,whatIf){
 
 const SAMPLE=PRESET||{il:'İSTANBUL',mode:'tek',hane:24,K:1,hv:10.64,p1:1.40,p2:2.09,kdv:20,p2auto:true,lastD:'2026-11-20',lastV:4182.315,nextD:'2026-12-20',reads:[{d:'2026-11-28',v:4219.84},{d:'2026-12-08',v:4277.4}],ov:{},sample:true,demoD:true,demoV:true,demoK:true};
 let S;let userSlid=false;
-const KEY=LOCK?LOCK.key:'dogalgaz-limit-v1';
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.il)return j}catch(_){}return null}
+const KEY='sayac-dogalgaz-v1';
+// Eski sürümlerin kayıtları: ilk açılışta yeni anahtara taşınır
+const OLDKEYS=[['hendek-dogalgaz-v1',{ad:'Hendek',lat:40.8,lon:30.75}],['dogalgaz-limit-v1',null]];
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.il)return j}catch(_){}
+  for(const [k,g] of OLDKEYS){try{const j=JSON.parse(localStorage.getItem(k));if(j&&j.il){if(g&&!j.geo)j.geo=g;if(j.ilce&&!(ILCE.ilce[j.il]&&ILCE.ilce[j.il][j.ilce]))j.ilce='';localStorage.setItem(KEY,JSON.stringify(j));return j}}catch(_){}}
+  return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 
 function boot(saved){
@@ -333,9 +346,9 @@ function boot(saved){
   S.hist=Array.isArray(S.hist)?S.hist.filter(r=>okR(r)&&Number.isFinite(r.v)):[];
   S.exp=Array.isArray(S.exp)?S.exp.filter(r=>okR(r)&&typeof r.t==='string'):[];
   $('il').innerHTML=ILLER.map(k=>'<option value="'+esc(k)+'">'+esc(title(k))+'</option>').join('');
-  if(LOCK){S.il=LOCK.il;S.ilce=LOCK.ilce||'';$('ilL').hidden=true;$('reset').hidden=true}
-  bind();bindExp();fill();render(true);
-  if(LOCK)$('ilceL').hidden=true;
+  if(PRESET)$('reset').hidden=true;
+  if(!(S.geo&&Number.isFinite(S.geo.lat)&&Number.isFinite(S.geo.lon)))S.geo=null;
+  bind();bindExp();bindLoc();fill();render(true);
   getWx();
 }
 // BOTAŞ toptan fiyat farkı, KDV hariç: (18,00 − 10,625) TL/Sm³ ÷ 10,64 kWh/Sm³
@@ -358,7 +371,7 @@ function formErr(t){$('formErr').textContent=t;$('formErr').hidden=!t}
 function bind(){
   const dropSample=()=>{if(S.sample){S.reads=[];S.sample=false}};
   const up=()=>{save();render(true)};
-  $('il').addEventListener('change',()=>{S.il=$('il').value;S.ilce='';fillIlce();up()});
+  $('il').addEventListener('change',()=>{S.il=$('il').value;S.ilce='';S.geo=null;fillIlce();up();getWx()});
   $('ilce').addEventListener('change',()=>{S.ilce=$('ilce').value;up()});
   for(const id in NUMF)$(id).addEventListener('input',()=>{let v=parseTR($(id).value);const [lo,hi]=NUMF[id];const ok=Number.isFinite(v)&&v>=lo&&v<=hi;
     $(id).setAttribute('aria-invalid',String(!ok));if(!ok)return;if(id==='hane')v=Math.round(v);S[id]=v;if(id==='lastV'){S.demoV=false;dropSample()}if(id==='K')S.demoK=false;if(id==='p2')S.p2auto=false;if(id==='p1'&&S.p2auto){S.p2=r2(v+K2DIFF);$('p2').value=inTR(S.p2)}up()});
@@ -381,7 +394,7 @@ function bind(){
     if(!r||S.sample){formErr('Önce faturadaki yeni okumayı (tarih ve endeks) ekleyin.');return}
     S.hist=allReads().filter(x=>dn(x.d)>dn(today())-400);
     S.lastD=r.d;S.lastV=r.v;S.nextD=ds(dn(r.d)+30);S.reads=[];S.demoD=S.demoV=false;fill();up()});
-  $('reset').addEventListener('click',()=>{S=structuredClone(SAMPLE);try{localStorage.removeItem(KEY)}catch(_){}fill();render(true)});
+  $('reset').addEventListener('click',()=>{if(!S.sample&&!confirm('Girdiğiniz okumalar silinip örnek verilere dönülsün mü?'))return;S=structuredClone(SAMPLE);try{localStorage.removeItem(KEY)}catch(_){}fill();render(true)});
 }
 
 function clearOut(lab,msg){
@@ -439,7 +452,7 @@ function render(reset){
   if(reset||!LASTC){LASTC=calc(S);renderWx()}
   ozet();snap();
 }
-function ozet(){if(!LOCK)return;try{localStorage.setItem(KEY+'-ozet',JSON.stringify({t:Date.now(),big:[...$('big').childNodes].map(n=>n.textContent.trim()).join(' '),lab:$('bigLab').textContent,text:$('verdict').textContent,hot:$('verdict').classList.contains('hot')}))}catch(_){}}
+function ozet(){try{localStorage.setItem(KEY+'-ozet',JSON.stringify({t:Date.now(),big:[...$('big').childNodes].map(n=>n.textContent.trim()).join(' '),lab:$('bigLab').textContent,text:$('verdict').textContent,hot:$('verdict').classList.contains('hot')}))}catch(_){}}
 function snap(){window.claude?.hot?.snapshot?.(()=>S)}
 function sampleNote(){
   $('sample').textContent=S.sample?'Örnek veriler gösteriliyor (uydurma endeksler). Son faturanızdaki tarihi ve endeksi girince örnek okumalar silinir.':
@@ -466,7 +479,8 @@ function renderReads(){
     return '<li><span><b>'+esc(fd(r.d))+'</b></span><span>'+nf(r.v,3)+' m³</span><span class="src">'+esc(info)+'</span>'+(r.first?'':'<button type="button" data-d="'+esc(r.d)+'" aria-label="'+esc(fd(r.d))+' okumasını sil">Sil</button>')+'</li>'}).join('');
 }
 // ---- Hava durumu planı ve tasarruf deneyi (yalnızca konumu bilinen kişisel sürümde) ----
-const GEO=LOCK&&LOCK.geo;
+// Hava konumu: kullanıcının seçtiği yer, yoksa il merkezi
+const geo=()=>S.geo||(KOORD[S.il]?{ad:KOORD[S.il].ad,lat:KOORD[S.il].lat,lon:KOORD[S.il].lon}:null);
 const WXKEY=KEY+'-hava';
 let WX={},wxErr=false,LASTC=null;
 const GUN=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
@@ -493,24 +507,28 @@ function fit(iv){const u=iv.filter(x=>Number.isFinite(x.H)&&x.n>=2);if(!u.length
     if(det>1e-9&&spread>=3){const A=(Q*Hh-H*Hq)/det,B=(N*Hq-H*Q)/det;if(A>=0&&B>0)return{A,B,kind:'reg',n:u.length,days:N}}}
   if(H<N*0.5)return{A:Q/N,B:0,kind:'flat',n:u.length,days:N};
   const A=Math.min(BASE_LOAD,0.5*Q/N);return{A,B:Math.max(0,(Q-A*N)/H),kind:'kaba',n:u.length,days:N}}
+let wxTok=0;
 async function getWx(){
-  if(!GEO)return;
+  const G=geo();if(!G){renderWx();return}
+  const at=G.lat.toFixed(2)+','+G.lon.toFixed(2),tok=++wxTok;
   try{WX=JSON.parse(localStorage.getItem(WXKEY))||{}}catch(_){WX={}}
-  renderWx();
+  if(WX.at!==at)WX={at};
+  wxErr=false;renderWx();
   const now=Date.now(),jobs=[];
-  const q='latitude='+GEO.lat+'&longitude='+GEO.lon+'&daily=temperature_2m_mean&timezone=Europe%2FIstanbul';
+  const q='latitude='+G.lat+'&longitude='+G.lon+'&daily=temperature_2m_mean&timezone=Europe%2FIstanbul';
   const zip=j=>{const o={};(j.daily?.time||[]).forEach((d,i)=>{const v=j.daily.temperature_2m_mean[i];if(Number.isFinite(v))o[d]=v});if(!Object.keys(o).length)throw new Error('boş');return o};
   const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(zip);
   if(!WX.fc||now-WX.fc.t>3*36e5)jobs.push(get('https://api.open-meteo.com/v1/forecast?'+q+'&past_days=60&forecast_days=16').then(d=>{WX.fc={t:now,d}}));
   if(!WX.ar||now-WX.ar.t>24*36e5)jobs.push(get('https://archive-api.open-meteo.com/v1/archive?'+q+'&start_date='+(new Date().getFullYear()-3)+'-01-01&end_date='+today()).then(d=>{WX.ar={t:now,d}}));
   if(!jobs.length)return;
-  const r=await Promise.allSettled(jobs);wxErr=r.some(x=>x.status==='rejected');
+  const r=await Promise.allSettled(jobs);if(tok!==wxTok)return;wxErr=r.some(x=>x.status==='rejected');
   try{localStorage.setItem(WXKEY,JSON.stringify(WX))}catch(_){}
   renderWx();
 }
 function renderWx(){
-  if(!GEO)return;
   $('wxB').hidden=false;renderExp();
+  const G=geo();$('locNow').textContent=G?'Hava tahmini: '+G.ad+(S.geo?'':' (il merkezi)'):'Bu il için konum bulunamadı; aşağıya ilçenizi yazın.';
+  if(!G){$('wxNote').textContent='';$('wxT').innerHTML='';$('wxSrc').textContent='';return}
   const c=LASTC;
   if(!c||S.mode==='mer'||c.late||c.rem<=0){$('wxNote').textContent=S.mode==='mer'?'Hava planı yalnızca kendi sayacınız için hesaplanır.':'Hava planı, devam eden bir okuma döneminde gösterilir.';$('wxT').innerHTML='';$('wxSrc').textContent='';return}
   if(!WX.fc){$('wxNote').textContent=wxErr?'Hava verisi alınamadı. İnternet bağlantısını kontrol edip sayfayı yenileyin.':'Hava verisi yükleniyor…';$('wxT').innerHTML='';return}
@@ -529,7 +547,7 @@ function renderWx(){
   const week=fc.slice(0,7);
   let msg='';
   if(left<=0)msg='Bu dönemin Kademe-1 sınırı aşıldı; plan gösterilemiyor.';
-  else{msg=(week.length?'Önümüzdeki '+week.length+' gün Hendek’te ortalama '+nf(avgT(week),1)+' °C bekleniyor. ':'')+
+  else{msg=(week.length?'Önümüzdeki '+week.length+' günün ortalaması '+nf(avgT(week),1)+' °C ('+esc(G.ad)+'). ':'')+
     (cross?'Alışkanlığınız bu havada sürerse sayaç sınırı (≈'+nf(limitMeter,0)+') <b>'+esc(fd(cross))+'</b> civarında aşılır; dönem sonu tahmini '+nf(meter0+needSum,0)+'. ':'Alışkanlığınız bu havada sürse bile <b>Kademe-1’de kalıyorsunuz</b> (dönem sonu tahmini '+nf(meter0+needSum,0)+', sınır ≈'+nf(limitMeter,0)+'). ')+
     'Aşağıdaki hedefler kalan '+nf(left,1)+' m³’ü günlere havaya göre böler: soğuk günde biraz fazla, ılık günde az.'}
   $('wxNote').innerHTML=msg;
@@ -560,8 +578,26 @@ function renderExp(){
     (sv>=0?'Yani <b>%'+nf(sv*100,0)+' tasarruf</b>, bu tempoda ayda yaklaşık '+tl(tlMonth)+'.':'Yani <b>%'+nf(-sv*100,0)+' daha fazla</b> yaktınız (ayda yaklaşık '+tl(tlMonth)+').')+
     (m.kind!=='reg'||aDays<14?' Kaba sonuç: okuma sayısı arttıkça netleşir.':'');
 }
+// Konum: Open-Meteo yer adı araması, seçili ilin içindeki en kalabalık yer
+const trl=s=>String(s||'').normalize('NFD').replace(/\u0302/g,'').normalize('NFC').toLocaleLowerCase('tr-TR').replace(/\s+(ili|province)$/,'').trim();
+async function findLoc(q){
+  const u='https://geocoding-api.open-meteo.com/v1/search?count=20&language=tr&countryCode=TR&name='+encodeURIComponent(q);
+  const j=await fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const rs=(j.results||[]).filter(x=>x.feature_code&&x.feature_code.startsWith('PPL'));
+  const inIl=rs.filter(x=>trl(x.admin1)===trl(S.il));
+  const pick=(inIl.length?inIl:[]).sort((a,b)=>(b.population||0)-(a.population||0))[0];
+  return pick?{ad:pick.name,lat:Math.round(pick.latitude*1000)/1000,lon:Math.round(pick.longitude*1000)/1000}:null;
+}
+function bindLoc(){
+  $('locF').addEventListener('submit',async ev=>{ev.preventDefault();const q=$('locQ').value.trim();const E=$('locErr');
+    if(!q){S.geo=null;save();E.hidden=true;getWx();return}
+    E.hidden=true;$('locBtn').disabled=true;
+    try{const g=await findLoc(q);if(!g){E.textContent='“'+q+'” '+title(S.il)+' içinde bulunamadı. İlçe ya da belde adını kontrol edin.';E.hidden=false}
+      else{S.geo=g;save();$('locQ').value='';getWx()}}
+    catch(_){E.textContent='Konum aranamadı. İnternet bağlantısını kontrol edin.';E.hidden=false}
+    finally{$('locBtn').disabled=false}});
+}
 function bindExp(){
-  if(!GEO)return;
   $('expD').value=today();
   $('expF').addEventListener('submit',ev=>{ev.preventDefault();const d=$('expD').value,t=$('expT').value.trim();
     if(!d){expErr('Değişiklik gününü seçin.');return}

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doğalgaz · Sayaç Defteri</title>
+<script src="kisisel.js"></script>
+<meta name="claude:search" content="Konutlarda doğal gaz kademeli fiyat uygulaması için sayaç takip aracı. İl, son fatura okuması ve bugünkü sayaç endeksi girilince bu okuma döneminde Kademe-1 limitine ne kadar kaldığını, günde en fazla kaç m³ kullanılabileceğini ve tahmini faturayı gösterir. Gaz sayacı ve fatura görünümünde, mavi ve turuncu renkli bir hesaplayıcı; kademe hesaplayıcı, doğalgaz limit sorgulama, fatura tahmini.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+/* VOICE everyday money tool: calm, exact, a household's meter book
+   IDEA the gas bill and the meter dial: a period ruler split by month, each month's limit as a hard line
+   PICTURE the reading period drawn large: one bar per calendar month, projected use vs that month's limit, live with the slider
+   COLOUR flame blue field, ink, white panels, one sharp orange for Kademe-2
+   TYPE Archivo wide 800 for figures and titles, Archivo for text
+   LAYOUT laptop: blue band with result left and period bars right; below inputs, bill, table. phone: title, result, bars, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--ink:light-dark(#0e1424,#eef1f8);--mut:light-dark(#4b5468,#a7afc2);--line:light-dark(#d9dde6,#2b3247);--panel:light-dark(#f4f6fa,#171c2c);--blue:light-dark(#1747c9,#1b3d9e);--blue2:light-dark(#dfe8ff,#22305c);--onb:#ffffff;--ok:light-dark(#1747c9,#7fa2ff);--hot:light-dark(#e2470f,#ff7a45);--hotbg:light-dark(#fff0e8,#3a2016)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--blue);color:var(--onb)}
+.top h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;font-stretch:112%;text-wrap:balance}
+.top .sub{margin:0 0 22px;max-width:62ch;opacity:.92}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:stretch}
+.res{display:flex;flex-direction:column;gap:10px}
+.big{font-size:clamp(44px,7vw,76px);line-height:1;font-weight:800;font-stretch:115%;letter-spacing:-.02em;white-space:nowrap}
+.big small{font-size:.38em;font-weight:600;letter-spacing:0;margin-left:6px}
+.lab{font-size:15px;opacity:.9}
+.verdict{background:var(--onb);color:#0e1424;border-radius:10px;padding:12px 14px;font-size:15px}
+.verdict b{font-weight:700}
+.verdict.hot{background:#fff0e8;color:#7a2306}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.kv div{border-top:1px solid rgba(255,255,255,.4);padding-top:6px}
+.kv b{display:block;font-size:22px;font-weight:700;white-space:nowrap}
+.kv span{font-size:13px;opacity:.9}
+.per{background:var(--bg);color:var(--ink);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.per h2{font-size:17px;margin:0;font-weight:700}
+.mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 12px;align-items:center}
+.mname{font-weight:700;white-space:nowrap}
+.mname span{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.track{position:relative;height:44px;background:var(--panel);border-radius:6px;overflow:visible}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px 0 0 6px;background:var(--ok);transition:width .35s ease}
+.fill.over{background:var(--hot)}
+.used{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px);border-radius:6px 0 0 6px}
+.lim{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px}
+.mval{grid-column:2;margin-top:6px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mval b{color:var(--ink);font-weight:600}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--blue2);color:var(--ink);white-space:nowrap}
+.tag.over{background:var(--hotbg);color:var(--hot)}
+.legend{font-size:13px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.what{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.what label{font-size:15px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.what output{font-weight:700;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+h2.sec{font-size:24px;line-height:1.15;margin:0 0 6px;font-weight:800;font-stretch:108%;letter-spacing:-.01em}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-bottom:12px}
+.f label,.f .fl{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.f label span{font-weight:400;color:var(--mut);font-size:13px}
+input[type=text]{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+input[aria-invalid=true]{border-color:var(--hot);box-shadow:0 0 0 2px var(--hotbg)}
+.err{color:var(--hot);font-size:14px;font-weight:600;margin:6px 0 0}
+#note2{margin:0;font-size:14px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=number],input[type=date],select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:44px}
+.seg button{flex:1;border:0;background:var(--bg);cursor:pointer;padding:8px}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
+.btn:hover{filter:brightness(1.08)}
+.reads{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.reads li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;flex-wrap:wrap}
+.reads li span{white-space:nowrap}
+.reads button{min-height:36px;min-width:44px;border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cur td{background:var(--blue2)}
+td input{min-height:36px;width:7em;text-align:right;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.src{font-size:13px;color:var(--mut)}
+.bill td.n b{font-size:17px}
+.warn{border-left:4px solid var(--hot);padding:10px 14px;background:var(--hotbg);border-radius:0 8px 8px 0;font-size:15px;margin:0 0 12px}
+.scroll{overflow-x:auto}
+.how ol{padding-left:1.2em;margin:0}
+.how li{margin-bottom:8px}
+a{color:var(--ok)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:860px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px;font-size:14px}.mrow{grid-template-columns:minmax(0,1fr)}.mval{grid-column:1}.top .sub{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <p style="margin:0 0 8px"><a href="index.html" style="color:#fff">← Sayaç Defteri</a></p>
+  <h1>Doğalgaz limit takibi</h1>
+  <p class="sub">Sayacınızdaki endeksi girin; bu okuma döneminde Kademe-1 limitinin altında kalmak için günde en fazla ne kadar gaz kullanabileceğinizi görün.</p>
+  <div class="hero">
+    <div class="res">
+      <div class="lab" id="bigLab">Kalan günlerde günlük bütçeniz</div>
+      <div class="big" id="big">–</div>
+      <div class="verdict" id="verdict" role="status" aria-live="polite">Hesaplanıyor…</div>
+      <p class="lab" id="note2" hidden></p>
+      <div class="kv" id="kv"></div>
+    </div>
+    <div class="per">
+      <h2 id="perTitle">Okuma dönemi</h2>
+      <div id="bars"></div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Tahmini tüketim (Kademe-1)</span><span><i style="background:var(--hot)"></i>Limit aşılıyor (Kademe-2)</span><span><i style="background:repeating-linear-gradient(135deg,var(--mut) 0 3px,transparent 3px 6px)"></i>Şimdiye kadar</span><span><i style="background:var(--ink);width:3px"></i>Ayın limiti</span></div>
+      <div class="what">
+        <label for="slide">Kalan günlerde günde kullanacağınız gaz <output id="slideOut">–</output></label>
+        <input type="range" id="slide" min="0" max="20" step="0.1" value="5">
+      </div>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<section class="band" id="wxB" hidden><div class="wrap">
+  <h2 class="sec">Hava durumuna göre günlük plan</h2>
+  <form id="locF" class="f" style="align-items:end;max-width:46em" novalidate>
+    <label for="locQ"><span id="locNow" style="font-weight:600;color:var(--ink)">Hava tahmini: il merkezi</span>Konumu değiştir (ilçe)<input type="text" id="locQ" maxlength="40" autocomplete="off" placeholder="Örn. Hendek"></label>
+    <button class="btn ghost" type="submit" id="locBtn">Konumu ayarla</button>
+  </form>
+  <p class="err" id="locErr" role="alert" hidden></p>
+  <p class="note" id="wxNote">Hava verisi yükleniyor…</p>
+  <div class="scroll"><table id="wxT"></table></div>
+  <p class="src" id="wxSrc"></p>
+  <div class="pan" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:18px">Tasarruf deneyi</h3>
+    <p class="note" id="expNote">Kombiyi kıstığınız ya da bir alışkanlığı değiştirdiğiniz günü kaydedin. Sonraki okumalarla, hava farkı düzeltilerek ne kadar kazandığınız hesaplanır.</p>
+    <form id="expF" class="f" style="margin:0;align-items:end" novalidate>
+      <label for="expD">Değişiklik günü<input type="date" id="expD"></label>
+      <label for="expT">Ne değişti<input type="text" id="expT" maxlength="60" autocomplete="off" placeholder="Örn. kombi 22 → 21 °C"></label>
+      <button class="btn" type="submit">Kaydet</button>
+    </form>
+    <p class="err" id="expErr" role="alert" hidden></p>
+    <ul class="reads" id="expL"></ul>
+    <p id="expRes" style="margin:10px 0 0" aria-live="polite"></p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2 class="sec">Sayaç bilgileri</h2>
+    <p class="note">Son faturanızdaki “son okuma” tarihini ve endeksini girin, sonra sayacınıza bakıp bugünkü endeksi ekleyin. Veriler yalnızca bu tarayıcıda saklanır.</p>
+    <div class="pan">
+      <div class="f">
+        <label for="il" id="ilL">İl<select id="il"></select></label>
+        <label for="ilce" id="ilceL" hidden>İlçe<select id="ilce"></select><span>Bazı soğuk ilçelere Aralık için ayrı limit verildi</span></label>
+        <div class="fl"><span class="fh" id="sysL">Isınma sistemi</span><div class="seg" role="group" aria-labelledby="sysL"><button type="button" id="mTek" aria-pressed="true">Kendi sayacım</button><button type="button" id="mMer" aria-pressed="false">Merkezi sistem</button></div></div>
+        <label for="hane" id="haneL" hidden>Binadaki hane sayısı<input type="text" id="hane" inputmode="numeric" autocomplete="off"></label>
+      </div>
+      <div class="f">
+        <label for="lastD">Son okuma tarihi<input type="date" id="lastD"></label>
+        <label for="lastV">Son okuma endeksi (m³)<input type="text" id="lastV" inputmode="decimal" autocomplete="off"></label>
+        <label for="nextD">Sonraki okuma (tahmini)<input type="date" id="nextD"><span>Bilmiyorsanız son okumadan 30 gün sonrası</span></label>
+      </div>
+      <div class="f">
+        <label for="K">Düzeltme katsayısı<input type="text" id="K" inputmode="decimal" autocomplete="off"><span>Faturanızda yazar; sayaç m³ × katsayı = Sm³</span></label>
+        <label for="hv">Isıl değer (kWh/Sm³)<input type="text" id="hv" inputmode="decimal" autocomplete="off"><span>Faturadaki kWh ÷ Sm³; çoğu faturada 10,4–10,7</span></label>
+        <label for="p1">Kademe-1 birim fiyat (TL/kWh, KDV hariç)<input type="text" id="p1" inputmode="decimal" autocomplete="off"><span>Faturadaki Kademe-1 satırından</span></label>
+        <label for="p2">Kademe-2 birim fiyat (TL/kWh, KDV hariç)<input type="text" id="p2" inputmode="decimal" autocomplete="off"><span>Girmezseniz Kademe-1 + 0,69 (BOTAŞ fiyat farkı)</span></label>
+        <label for="kdv">KDV (%)<input type="text" id="kdv" inputmode="decimal" autocomplete="off"><span>Faturanızda yazar; doğalgazda %20</span></label>
+      </div>
+      <form id="addF" class="f" style="margin:0;align-items:end" novalidate>
+        <label for="rD">Okuma tarihi<input type="date" id="rD"></label>
+        <label for="rV">Sayaçtaki endeks (m³)<input type="text" id="rV" inputmode="decimal" autocomplete="off"></label>
+        <button class="btn" type="submit">Okumayı ekle</button>
+      </form>
+      <p class="err" id="formErr" role="alert" hidden></p>
+      <ul class="reads" id="reads"></ul>
+      <p class="src" id="sample"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost" type="button" id="newP">Yeni okuma dönemi başlat</button>
+        <button class="btn ghost" type="button" id="reset">Örnek verilere dön</button>
+      </div>
+      <p class="src">Yeni fatura geldiğinde: faturadaki okumayı ekleyin, sonra “Yeni okuma dönemi başlat”a basın. En son okuma, yeni dönemin başlangıcı olur.</p>
+    </div>
+  </div>
+  <div>
+    <h2 class="sec" id="billT">Tahmini fatura</h2>
+    <p class="note">Şu anki kullanım hızınız sürerse dönem sonunda oluşacak gaz bedeli: girdiğiniz KDV hariç birim fiyatlarla, altta KDV dahil toplam. Resmî fatura değildir.</p>
+    <div class="scroll"><table class="bill" id="bill"></table></div>
+    <h2 class="sec" style="margin-top:28px" id="tabT">Limitler</h2>
+    <p class="note">Her ilin her ay için tek bir limiti var. Değer değişirse hücreye yeni limiti yazabilirsiniz.</p>
+    <div class="scroll"><table id="lims"></table></div>
+    <p class="src" id="limSrc"></p>
+  </div>
+</div></section>
+
+<section class="band how" style="background:var(--panel)"><div class="wrap grid2">
+  <div>
+    <h2 class="sec">Hesap nasıl yapılıyor</h2>
+    <ol>
+      <li>Her ilin her ay için bir aylık limiti var. Günlük limit, aylık limitin ayın gün sayısına bölünüp iki haneye yuvarlanmasıyla bulunur (BOTAŞ Esasları, md. 7–8).</li>
+      <li>Okuma döneminin her ayı ayrı değerlendirilir: o aydaki gün sayısı × o ayın günlük limiti (md. 9.1).</li>
+      <li>Bir ayın tüketimi limitini <b>aşarsa o ayın tüketiminin tamamı</b> Kademe-2 fiyatından faturalanır; yalnızca aşan kısım değil (md. 9.4).</li>
+      <li>Mekanik sayaç günlük veri tutmadığı için dönem tüketimi günlere eşit dağıtılır. Bu yüzden dönem boyunca ortalama günlük tüketiminiz, dönemdeki <b>en düşük günlük limitin</b> altında kalmalıdır.</li>
+      <li>Merkezi sistemde binanın toplam tüketimi hane sayısına bölünür (md. 10).</li>
+    </ol>
+  </div>
+  <div>
+    <h2 class="sec">Bilmeniz gerekenler</h2>
+    <p class="warn">Bu araç tahmin yapar, resmî fatura değildir. Kesin tutar dağıtım şirketinizin faturasındadır.</p>
+    <ul>
+      <li>Tüketimi günlere eşit dağıtma, dağıtım şirketlerinin uygulaması olarak haberlerde yer alıyor; resmî metinde bu adım ayrıca yazılmıyor. Akıllı sayaçlarda gerçek günlük veri kullanılabilir.</li>
+      <li>Münferit sayacı olan şehit aileleri ile muharip ve malul gaziler; ibadethaneler, cemevleri ve Kur'an kursları kademeden muaftır. Ön ödemeli sayaçlar ayrı kurala tabidir.</li>
+      <li>BOTAŞ limitleri dönem içinde değiştirebiliyor: 30 Ekim 2026'da Kasım ve Aralık limitleri artırıldı; 30 Kasım 2026'da bazı soğuk ilçelere Aralık için ayrı limit verildi. Araçtaki ilçe listesi bir dağıtım şirketinin 33 ili kapsayan tablosundan; diğer illerde ilçe istisnası varsa faturanızdaki limiti tabloya girin.</li>
+      <li>Birim fiyatlar il ve dağıtım şirketine göre değişir. Varsayılan fiyatlar yaklaşıktır; faturanızdaki değerleri girin.</li>
+    </ul>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  Kaynaklar: <a href="https://www.botas.gov.tr/Sayfa/4-nisan-2026-tarihinden-itibaren-gecerli-botas-dogal-gaz-toptan-satis-fiyat-tarifesi/818">BOTAŞ tarife sayfası</a> ·
+  <a href="https://www.botas.gov.tr/uploads/dosyaYoneticisi/188939-aylik-tuketim-limitleri1.pdf">BOTAŞ aylık tüketim limitleri (Kasım–Aralık 2026)</a> ·
+  <a href="https://www.aksadogalgaz.com.tr/media/files/media/genel/2026/09/24/d1f5678a648148c894bf97f81e19228e/original-kfu-esaslari_tarife-eki%20(9).pdf">Kademeli Fiyat Uygulaması Esasları</a>
+   · <a href="https://www.botas.gov.tr/uploads/dosyaYoneticisi/325499-kfu_limitler.pdf">BOTAŞ aylık limitler (Nisan 2026 tablosu)</a>
+  <p>Bu sayfa bağımsız bir hesaplama aracıdır; BOTAŞ, EPDK veya dağıtım şirketleriyle bağlantısı yoktur.</p>
+</div></footer>
+
+<script>
+{
+const REV={"ADANA":[36.02,155.93],"ADIYAMAN":[148.26,307.74],"AFYONKARAHİSAR":[283.85,421.66],"AĞRI":[435.72,607.6],"AKSARAY":[265.79,411.69],"AMASYA":[252.21,366.63],"ANKARA":[283.78,420.0],"ANTALYA":[41.86,157.94],"ARDAHAN":[520.45,732.29],"ARTVİN":[243.22,385.61],"AYDIN":[86.42,206.5],"BALIKESİR":[193.1,313.16],"BARTIN":[216.51,318.06],"BATMAN":[232.33,402.94],"BAYBURT":[428.05,600.08],"BİLECİK":[232.12,356.39],"BİNGÖL":[306.08,462.79],"BİTLİS":[413.32,588.61],"BOLU":[318.92,420.7],"BURDUR":[228.1,368.81],"BURSA":[183.3,281.66],"ÇANAKKALE":[108.47,223.39],"ÇANKIRI":[317.63,436.63],"ÇORUM":[312.13,437.06],"DENİZLİ":[128.03,260.93],"DİYARBAKIR":[239.16,415.54],"DÜZCE":[213.43,301.53],"EDİRNE":[195.06,334.43],"ELAZIĞ":[283.57,439.69],"ERZİNCAN":[350.56,509.43],"ERZURUM":[507.05,696.94],"ESKİŞEHİR":[284.83,413.0],"GAZİANTEP":[193.69,346.68],"GİRESUN":[108.85,204.58],"GÜMÜŞHANE":[344.05,486.68],"HAKKARİ":[351.82,527.1],"HATAY":[82.6,234.41],"IĞDIR":[330.37,502.08],"ISPARTA":[221.62,358.66],"İSTANBUL":[136.01,259.35],"İZMİR":[67.97,196.23],"KAHRAMANMARAŞ":[159.22,317.71],"KARABÜK":[285.43,395.41],"KARAMAN":[264.15,406.18],"KARS":[499.66,682.06],"KASTAMONU":[361.17,470.75],"KAYSERİ":[358.19,489.21],"KIRIKKALE":[275.42,410.64],"KIRKLARELİ":[219.35,348.86],"KIRŞEHİR":[304.57,446.86],"KİLİS":[115.47,280.44],"KOCAELİ":[136.71,231.09],"KONYA":[301.56,454.56],"KÜTAHYA":[307.69,431.81],"MALATYA":[276.05,435.31],"MANİSA":[128.84,262.59],"MARDİN":[164.22,335.91],"MERSİN":[24.71,106.4],"MUĞLA":[189.74,318.59],"MUŞ":[365.82,543.9],"NEVŞEHİR":[297.43,437.94],"NİĞDE":[312.17,445.73],"ORDU":[122.4,222.69],"OSMANİYE":[59.92,192.06],"RİZE":[141.96,255.41],"SAKARYA":[158.24,251.3],"SAMSUN":[122.57,219.1],"SİİRT":[184.45,359.63],"SİNOP":[100.1,206.59],"SİVAS":[373.42,510.74],"ŞANLIURFA":[100.52,267.49],"ŞIRNAK":[185.22,349.91],"TEKİRDAĞ":[172.17,294.96],"TOKAT":[269.33,391.13],"TRABZON":[120.4,214.99],"TUNCELİ":[306.22,459.9],"UŞAK":[250.32,378.18],"VAN":[360.5,514.5],"YALOVA":[156.63,250.86],"YOZGAT":[352.87,481.86],"ZONGULDAK":[150.5,243.51]};
+const ORIG={"ADANA":[263.74,289.96,222.81,147.7,36.58,22.4,8.91,24.54,17.03,19.51,27.72,128.82],"ADIYAMAN":[325.54,274.42,319.66,169.09,100.59,28.91,16.12,24.12,19.9,21.89,60.9,211.19],"AFYONKARAHİSAR":[303.5,328.6,288.8,251.13,116.32,50.42,15.28,31.08,20.65,37.45,122.64,228.45],"AĞRI":[411.97,428.28,361.76,288.52,129.19,68.13,25.29,46.17,32.2,46.9,149.0,280.25],"AKSARAY":[268.33,288.65,278.15,154.28,92.14,33.44,24.97,21.63,22.14,27.98,95.41,195.07],"AMASYA":[303.14,325.85,267.21,215.93,104.88,44.78,19.2,39.88,27.3,39.2,120.82,224.39],"ANKARA":[344.73,326.8,302.09,180.69,109.01,46.2,35.19,31.03,40.69,76.86,161.63,284.25],"ANTALYA":[221.24,230.02,220.43,124.95,55.37,21.61,16.33,14.09,14.93,16.94,29.44,106.89],"ARDAHAN":[390.39,404.02,359.49,308.72,175.07,108.24,46.97,36.07,35.23,65.26,168.65,266.79],"ARTVİN":[279.62,283.38,319.71,195.2,127.37,60.62,22.73,17.89,18.92,35.4,130.87,227.13],"AYDIN":[273.05,296.22,268.08,160.65,66.24,20.84,16.54,14.54,15.23,16.75,39.29,165.32],"BALIKESİR":[264.22,305.38,257.65,211.21,90.7,35.14,12.62,26.64,17.83,24.97,74.74,180.55],"BARTIN":[272.09,285.93,318.85,191.59,144.22,50.35,25.36,21.16,22.51,44.36,130.36,219.82],"BATMAN":[332.9,343.12,256.76,177.17,60.53,38.06,17.69,38.01,27.46,32.32,69.81,230.28],"BAYBURT":[345.85,358.82,313.41,274.33,128.47,71.1,24.8,46.87,31.92,50.75,143.85,253.16],"BİLECİK":[292.39,323.16,277.24,217.75,124.48,48.34,17.75,37.52,27.02,47.16,125.53,226.66],"BİNGÖL":[303.01,308.89,274.91,228.52,94.5,43.87,19.06,21.61,19.44,24.03,66.05,197.63],"BİTLİS":[367.22,355.81,326.95,297.94,161.86,77.44,38.33,34.53,34.28,40.44,123.69,249.92],"BOLU":[304.85,328.37,287.65,259.23,133.49,64.96,21.86,38.76,26.78,57.02,142.99,228.99],"BURDUR":[296.73,318.34,267.02,236.6,109.67,39.74,20.63,17.22,16.84,25.13,92.79,213.55],"BURSA":[273.84,287.54,256.13,177.5,92.75,38.66,27.18,25.6,25.55,41.81,102.29,205.96],"ÇANAKKALE":[256.76,295.16,249.67,210.89,93.52,33.78,11.92,26.58,19.15,25.59,78.24,174.6],"ÇANKIRI":[295.44,311.27,271.5,237.18,125.14,48.41,32.95,25.66,24.26,32.95,102.59,195.9],"ÇORUM":[280.93,300.49,261.7,227.76,115.64,51.15,33.83,29.23,27.79,33.44,88.94,182.67],"DENİZLİ":[310.77,307.46,316.4,185.61,93.94,31.05,21.21,18.88,19.95,25.48,79.84,218.21],"DİYARBAKIR":[396.53,399.53,303.05,207.76,61.25,42.23,28.6,27.63,27.74,31.69,74.62,256.18],"DÜZCE":[285.93,321.32,282.31,232.89,139.16,52.59,17.43,35.47,23.56,48.48,133.7,220.83],"EDİRNE":[291.88,278.88,316.0,181.53,100.43,36.17,19.81,16.8,17.61,41.9,116.24,187.79],"ELAZIĞ":[372.94,376.53,305.76,247.49,73.66,35.3,13.18,34.84,21.82,26.71,89.74,260.4],"ERZİNCAN":[326.06,328.83,291.95,185.29,106.16,45.87,29.52,25.32,25.74,36.21,114.98,238.68],"ERZURUM":[420.4,410.06,358.73,262.97,154.02,63.3,40.65,33.57,34.42,62.83,190.61,319.6],"ESKİŞEHİR":[290.29,299.15,247.47,215.51,113.02,40.67,22.96,21.23,21.32,46.74,137.04,217.96],"GAZİANTEP":[322.46,382.62,408.17,201.02,63.4,32.41,22.19,20.9,21.14,28.32,96.27,258.65],"GİRESUN":[247.1,278.11,265.34,225.21,134.8,53.85,17.57,31.47,20.84,36.02,101.55,162.61],"GÜMÜŞHANE":[332.26,354.22,312.1,268.05,132.07,67.83,19.32,37.59,25.08,43.68,138.9,245.25],"HAKKARİ":[427.61,429.59,487.55,292.32,192.99,73.43,33.18,27.07,27.81,45.19,156.26,362.18],"HATAY":[288.0,312.11,242.85,158.99,34.55,18.01,8.3,20.18,13.9,14.88,28.6,166.67],"IĞDIR":[391.84,407.44,322.79,214.48,73.8,39.74,25.99,23.31,22.24,29.37,111.44,257.16],"ISPARTA":[321.02,352.12,298.64,269.15,128.59,48.3,23.56,18.78,18.41,29.65,106.87,226.99],"İSTANBUL":[260.54,286.77,278.29,192.55,119.96,45.45,31.1,26.72,29.23,43.73,101.71,198.12],"İZMİR":[276.68,308.75,257.97,157.9,66.1,26.81,19.09,17.71,18.92,25.11,61.43,196.23],"KAHRAMANMARAŞ":[345.77,343.25,271.58,209.84,66.38,28.19,21.6,24.45,27.11,29.52,92.8,244.74],"KARABÜK":[277.85,286.6,251.06,220.26,133.3,46.94,31.43,25.45,24.01,34.21,99.45,184.92],"KARAMAN":[275.47,298.24,300.65,178.9,101.17,36.72,22.98,20.62,21.35,29.82,102.73,207.43],"KARS":[359.89,381.99,321.3,273.26,154.6,84.89,41.28,35.84,32.03,53.39,146.14,251.35],"KASTAMONU":[306.06,319.48,281.37,251.42,147.39,63.07,35.21,27.79,26.39,43.49,123.97,199.99],"KAYSERİ":[302.33,341.44,284.27,235.87,107.05,43.75,33.55,30.66,29.42,35.4,102.88,242.18],"KIRIKKALE":[283.26,299.93,254.14,209.86,96.62,40.44,26.99,23.01,21.88,27.86,80.38,193.36],"KIRKLARELİ":[280.18,268.85,341.29,183.89,101.62,38.31,20.39,18.6,19.02,39.88,114.22,195.23],"KIRŞEHİR":[262.01,280.77,247.66,208.71,94.45,36.07,24.1,21.72,20.83,26.22,83.18,183.96],"KİLİS":[279.83,401.12,376.99,214.39,55.14,28.19,19.2,19.23,18.95,21.53,59.8,211.12],"KOCAELİ":[270.62,301.53,272.9,213.68,127.26,47.15,32.67,26.36,27.34,41.04,102.85,200.57],"KONYA":[348.34,381.4,357.33,233.08,124.71,44.4,29.23,26.3,26.06,37.15,125.42,263.13],"KÜTAHYA":[287.93,277.1,247.8,180.32,111.95,40.85,26.44,23.17,29.72,70.93,156.52,210.6],"MALATYA":[397.11,405.88,319.88,251.53,81.9,40.95,17.12,46.08,29.23,35.89,120.73,301.6],"MANİSA":[297.34,336.61,267.54,187.04,72.12,25.29,11.59,25.73,17.9,24.13,71.49,206.36],"MARDİN":[310.5,275.8,331.08,142.28,68.32,29.61,19.5,19.92,22.44,24.54,59.85,195.44],"MERSİN":[234.43,278.04,193.97,120.75,32.94,19.78,9.5,19.67,14.25,16.24,20.27,106.4],"MUĞLA":[345.0,342.0,370.86,213.57,129.17,35.18,19.9,15.8,18.64,24.8,103.48,263.29],"MUŞ":[413.32,416.03,379.86,308.91,134.96,61.88,38.06,32.22,31.68,36.3,101.71,257.53],"NEVŞEHİR":[296.07,306.37,313.06,192.29,118.95,42.33,25.22,20.86,22.38,36.96,127.68,233.57],"NİĞDE":[347.66,342.02,364.58,221.13,128.01,39.94,25.73,22.87,24.5,33.37,128.82,264.04],"ORDU":[242.27,281.82,258.98,217.11,124.97,50.26,17.66,30.57,19.65,36.42,97.88,160.2],"OSMANİYE":[274.3,294.7,230.28,163.05,38.55,22.26,9.7,23.96,16.15,19.13,35.68,151.45],"RİZE":[263.36,288.94,270.67,237.84,127.12,59.13,17.55,34.88,24.66,34.18,101.96,167.21],"SAKARYA":[263.2,285.85,289.73,198.24,133.16,56.47,25.88,22.94,30.59,38.97,112.14,201.23],"SAMSUN":[245.12,276.19,283.17,240.52,162.7,65.12,30.14,26.9,24.92,32.57,88.04,163.82],"SİİRT":[331.5,349.44,268.14,198.15,68.58,38.01,16.15,30.21,20.67,26.71,63.67,214.76],"SİNOP":[242.46,227.75,285.15,191.15,141.3,45.78,27.0,22.82,22.77,32.94,87.66,165.9],"SİVAS":[311.08,333.62,283.45,230.79,109.73,53.17,22.66,44.08,30.29,43.17,130.87,233.91],"ŞANLIURFA":[345.07,344.37,272.63,194.44,45.17,26.74,9.92,25.53,15.75,22.14,41.06,193.59],"ŞIRNAK":[327.93,324.78,358.54,210.07,105.53,47.9,27.39,24.75,27.74,28.58,82.65,240.61],"TEKİRDAĞ":[253.0,256.31,284.32,179.25,108.89,36.14,25.08,24.12,23.24,35.11,90.48,175.26],"TOKAT":[296.92,318.96,266.35,215.85,96.22,43.42,18.9,39.24,26.72,36.59,115.71,218.38],"TRABZON":[260.63,287.12,267.07,237.69,140.72,57.44,17.76,35.28,23.94,34.88,101.4,170.17],"TUNCELİ":[347.6,348.58,326.76,202.14,89.76,33.76,17.22,14.81,18.11,21.53,101.69,261.84],"UŞAK":[292.34,296.99,252.67,199.05,106.21,43.1,25.73,21.47,21.49,38.41,108.05,215.15],"VAN":[381.61,400.75,352.29,271.2,134.16,60.69,23.8,45.4,33.06,45.17,149.94,279.83],"YALOVA":[213.06,244.86,228.71,197.89,111.14,31.62,42.91,33.72,25.78,27.74,66.73,145.41],"YOZGAT":[272.07,289.4,267.31,242.17,128.57,53.88,32.53,27.62,25.67,33.78,96.81,183.14],"ZONGULDAK":[254.75,287.63,288.68,205.73,145.65,54.23,22.56,27.58,23.68,41.91,116.97,198.03]};
+const DATA_NOTE="Nisan–Ekim 2026: BOTAŞ'ın 3 Nisan 2026 tablosu (81 il, 972 değer). Kasım–Aralık 2026: BOTAŞ'ın 30 Ekim 2026 güncellemesi. 2027 limitleri 8 Aralık 2026 itibarıyla açıklanmadı; 2027 ayları için 2026 tablosundaki aynı ayın değeri geçici olarak gösterilir.";
+const ILCE={"ilce":{"ADANA":{"TUFANBEYLİ":{"2026-12":523.6},"POZANTI":{"2026-12":381.15},"SAİMBEYLİ":{"2026-12":374.41},"ALADAĞ":{"2026-12":368.64},"FEKE":{"2026-12":343.61}},"BURSA":{"KELES":{"2026-12":438.55},"HARMANCIK":{"2026-12":422.19},"BÜYÜKORHAN":{"2026-12":398.13}},"GİRESUN":{"ALUCRA":{"2026-12":569.36},"ÇAMOLUK":{"2026-12":499.1},"ŞEBİNKARAHİSAR":{"2026-12":483.7}},"MERSİN":{"GÜLNUR":{"2026-12":337.31},"MUT":{"2026-12":260.31}},"ORDU":{"KABADÜZ":{"2026-12":543.2},"AKKUŞ":{"2026-12":464.28},"GÜRGENTEPE":{"2026-12":425.78},"GÖLKÖY":{"2026-12":392.09},"KORGAN":{"2026-12":391.13},"AYBASTI":{"2026-12":369.95},"KUMRU":{"2026-12":329.53}},"OSMANİYE":{"HASANBEYLİ":{"2026-12":303.71}},"RİZE":{"İKİZDERE":{"2026-12":548.01}},"TOKAT":{"BAŞÇİFTLİK":{"2026-12":495.08}},"TRABZON":{"MAÇKA":{"2026-12":439.25}}}};
+// İl merkezlerinin koordinatları (hava tahmini için)
+const KOORD={"ADANA":{"ad":"Adana","lat":36.986,"lon":35.325},"ADIYAMAN":{"ad":"Adıyaman","lat":37.764,"lon":38.276},"AFYONKARAHİSAR":{"ad":"Afyonkarahisar","lat":38.757,"lon":30.543},"AĞRI":{"ad":"Ağrı","lat":39.715,"lon":43.04},"AKSARAY":{"ad":"Aksaray","lat":38.373,"lon":34.025},"AMASYA":{"ad":"Amasya","lat":40.653,"lon":35.833},"ANKARA":{"ad":"Ankara","lat":39.92,"lon":32.854},"ANTALYA":{"ad":"Antalya","lat":36.908,"lon":30.696},"ARDAHAN":{"ad":"Ardahan","lat":41.109,"lon":42.702},"ARTVİN":{"ad":"Artvin","lat":41.182,"lon":41.822},"AYDIN":{"ad":"Aydın","lat":37.845,"lon":27.84},"BALIKESİR":{"ad":"Balıkesir","lat":39.649,"lon":27.886},"BARTIN":{"ad":"Bartın","lat":41.636,"lon":32.337},"BATMAN":{"ad":"Batman","lat":37.887,"lon":41.132},"BAYBURT":{"ad":"Bayburt","lat":40.256,"lon":40.223},"BİLECİK":{"ad":"Bilecik","lat":40.142,"lon":29.979},"BİNGÖL":{"ad":"Bingöl","lat":38.885,"lon":40.494},"BİTLİS":{"ad":"Bitlis","lat":38.401,"lon":42.108},"BOLU":{"ad":"Bolu","lat":40.736,"lon":31.606},"BURDUR":{"ad":"Burdur","lat":37.72,"lon":30.291},"BURSA":{"ad":"Bursa","lat":40.196,"lon":29.06},"ÇANAKKALE":{"ad":"Çanakkale","lat":40.156,"lon":26.413},"ÇANKIRI":{"ad":"Çankırı","lat":40.6,"lon":33.615},"ÇORUM":{"ad":"Çorum","lat":40.549,"lon":34.953},"DENİZLİ":{"ad":"Denizli","lat":37.774,"lon":29.087},"DİYARBAKIR":{"ad":"Diyarbakır","lat":37.914,"lon":40.217},"DÜZCE":{"ad":"Düzce","lat":40.839,"lon":31.164},"EDİRNE":{"ad":"Edirne","lat":41.677,"lon":26.556},"ELAZIĞ":{"ad":"Elâzığ","lat":38.674,"lon":39.223},"ERZİNCAN":{"ad":"Erzincan","lat":39.739,"lon":39.49},"ERZURUM":{"ad":"Erzurum","lat":39.909,"lon":41.277},"ESKİŞEHİR":{"ad":"Eskişehir","lat":39.777,"lon":30.521},"GAZİANTEP":{"ad":"Gaziantep","lat":37.059,"lon":37.383},"GİRESUN":{"ad":"Giresun","lat":40.917,"lon":38.387},"GÜMÜŞHANE":{"ad":"Gümüşhane","lat":40.46,"lon":39.472},"HAKKARİ":{"ad":"Hakkari","lat":37.574,"lon":43.741},"HATAY":{"ad":"Antakya","lat":36.207,"lon":36.157},"IĞDIR":{"ad":"Iğdır","lat":39.924,"lon":44.045},"ISPARTA":{"ad":"Isparta","lat":37.764,"lon":30.552},"İSTANBUL":{"ad":"İstanbul","lat":41.014,"lon":28.95},"İZMİR":{"ad":"İzmir","lat":38.413,"lon":27.138},"KAHRAMANMARAŞ":{"ad":"Kahramanmaraş","lat":37.585,"lon":36.926},"KARABÜK":{"ad":"Karabük","lat":41.205,"lon":32.628},"KARAMAN":{"ad":"Karaman","lat":37.181,"lon":33.215},"KARS":{"ad":"Kars","lat":40.598,"lon":43.085},"KASTAMONU":{"ad":"Kastamonu","lat":41.378,"lon":33.775},"KAYSERİ":{"ad":"Kayseri","lat":38.732,"lon":35.485},"KIRIKKALE":{"ad":"Kırıkkale","lat":39.845,"lon":33.506},"KIRKLARELİ":{"ad":"Kırklareli","lat":41.735,"lon":27.225},"KIRŞEHİR":{"ad":"Kırşehir","lat":39.146,"lon":34.164},"KİLİS":{"ad":"Kilis","lat":36.716,"lon":37.115},"KOCAELİ":{"ad":"İzmit","lat":40.765,"lon":29.929},"KONYA":{"ad":"Konya","lat":37.871,"lon":32.485},"KÜTAHYA":{"ad":"Kütahya","lat":39.424,"lon":29.983},"MALATYA":{"ad":"Malatya","lat":38.35,"lon":38.317},"MANİSA":{"ad":"Manisa","lat":38.612,"lon":27.426},"MARDİN":{"ad":"Mardin","lat":37.313,"lon":40.744},"MERSİN":{"ad":"Mersin","lat":36.812,"lon":34.639},"MUĞLA":{"ad":"Muğla","lat":37.218,"lon":28.366},"MUŞ":{"ad":"Muş","lat":38.732,"lon":41.485},"NEVŞEHİR":{"ad":"Nevşehir","lat":38.625,"lon":34.712},"NİĞDE":{"ad":"Niğde","lat":37.966,"lon":34.679},"ORDU":{"ad":"Ordu","lat":40.978,"lon":37.89},"OSMANİYE":{"ad":"Osmaniye","lat":37.074,"lon":36.248},"RİZE":{"ad":"Rize","lat":41.021,"lon":40.522},"SAKARYA":{"ad":"Adapazarı","lat":40.781,"lon":30.403},"SAMSUN":{"ad":"Samsun","lat":41.28,"lon":36.336},"SİİRT":{"ad":"Siirt","lat":37.929,"lon":41.941},"SİNOP":{"ad":"Sinop","lat":42.027,"lon":35.163},"SİVAS":{"ad":"Sivas","lat":39.748,"lon":37.016},"ŞANLIURFA":{"ad":"Şanlıurfa","lat":37.167,"lon":38.794},"ŞIRNAK":{"ad":"Şırnak","lat":37.514,"lon":42.454},"TEKİRDAĞ":{"ad":"Tekirdağ","lat":40.978,"lon":27.511},"TOKAT":{"ad":"Tokat","lat":40.314,"lon":36.554},"TRABZON":{"ad":"Trabzon","lat":41.005,"lon":39.727},"TUNCELİ":{"ad":"Tunceli","lat":39.099,"lon":39.544},"UŞAK":{"ad":"Uşak","lat":38.674,"lon":29.406},"VAN":{"ad":"Van","lat":38.495,"lon":43.383},"YALOVA":{"ad":"Yalova","lat":40.655,"lon":29.277},"YOZGAT":{"ad":"Yozgat","lat":39.82,"lon":34.804},"ZONGULDAK":{"ad":"Zonguldak","lat":41.451,"lon":31.793}};
+// Kişisel açılış verisi: aynı klasördeki kisisel.js (depoda yok) window.KISISEL'i tanımlar
+const PRESET=window.KISISEL&&typeof window.KISISEL==='object'&&window.KISISEL.il?window.KISISEL:null;
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const $=id=>document.getElementById(id);
+const nf=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const tl=v=>Number.isFinite(v)?v.toLocaleString('tr-TR',{maximumFractionDigits:0})+' TL':'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const dn=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const ds=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())};
+const fd=s=>{const [y,m,d]=s.split('-').map(Number);return d+' '+AY[m-1]+' '+y};
+const dim=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const r2=v=>Math.round(v*100+1e-9)/100;
+const ILLER=Object.keys(REV).sort((a,b)=>a.localeCompare(b,'tr'));
+const title=s=>s.toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g,c=>c.toLocaleUpperCase('tr-TR'));
+
+const parseTR=s=>{s=String(s??'').trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=Number(s);return Number.isFinite(v)?v:NaN};
+const inTR=v=>Number.isFinite(v)?String(v).replace('.',','):'';
+const START='2026-04-04';
+
+function baseLimit(il,y,m,ilce){
+  const ym=y*100+m;
+  const iv=ilce&&ILCE.ilce[il]&&ILCE.ilce[il][ilce]?ILCE.ilce[il][ilce][y+'-'+pad(m)]:undefined;
+  if(Number.isFinite(iv))return{v:iv,src:'BOTAŞ, 30 Kasım 2026 ilçe güncellemesi (dağıtım şirketi tablosu)',tmp:false};
+  if(REV[il]&&(ym===202611||ym===202612))return{v:REV[il][ym===202611?0:1],src:'BOTAŞ, 30 Ekim 2026 güncellemesi',tmp:false};
+  const o=ORIG[il];const v=o?o[m-1]:null;
+  if(!Number.isFinite(v))return{v:NaN,src:'Limit bulunamadı, değeri tabloya girin',tmp:true};
+  if(ym>=202604&&ym<=202610)return{v,src:'BOTAŞ, Nisan 2026 tablosu',tmp:false};
+  return{v,src:'Geçici: '+y+' limiti açıklanmadı, Nisan 2026 tablosundaki '+AY[m-1]+' değeri',tmp:true};
+}
+function limitFor(il,y,m,ov,ilce){
+  const k=il+'|'+y+'-'+pad(m);
+  if(ov&&Number.isFinite(ov[k]))return{v:ov[k],src:'Sizin girdiğiniz değer',tmp:false};
+  return baseLimit(il,y,m,ilce);
+}
+function split(a,b){
+  const out=[];let cur=dn(a);const end=dn(b);
+  while(cur<end){const t=new Date(cur*864e5);const y=t.getUTCFullYear(),m=t.getUTCMonth()+1;const me=Math.round(Date.UTC(y,m,1)/864e5);const stop=Math.min(me,end);out.push({y,m,d:stop-cur});cur=stop}
+  return out;
+}
+function periodMonths(s,a,b){return split(a,b).map(x=>{const L=limitFor(s.il,x.y,x.m,s.ov,s.ilce);const daily=r2(L.v/dim(x.y,x.m));return{...x,L,daily,mlim:x.d*daily}})}
+function calc(s,whatIf){
+  if(!s.lastD||!s.nextD)return{err:'Son okuma ve sonraki okuma tarihlerini girin.'};
+  if(dn(s.lastD)<dn(START))return{err:'Kademeli fiyat uygulaması 4 Nisan 2026’da başladı. Son okuma tarihi bu tarihten sonra olmalı.'};
+  const D=dn(s.nextD)-dn(s.lastD);
+  if(!(D>0))return{err:'Sonraki okuma tarihi son okumadan sonra olmalı.'};
+  if(!(s.K>0)||!Number.isFinite(s.lastV))return{err:'Son okuma endeksini ve düzeltme katsayısını kontrol edin.'};
+  const reads=s.reads.filter(r=>dn(r.d)>dn(s.lastD)&&dn(r.d)<=dn(s.nextD)).sort((a,b)=>dn(a.d)-dn(b.d));
+  const r=reads[reads.length-1];
+  const late=s.reads.some(x=>dn(x.d)>dn(s.nextD));
+  const e=r?dn(r.d)-dn(s.lastD):0;
+  const div=s.mode==='mer'?Math.max(1,Math.round(s.hane)||1):1;
+  const usedM3=r?r.v-s.lastV:0;
+  if(usedM3<0)return{err:fd(r.d)+' okumasındaki endeks ('+nf(r.v,3)+') son fatura endeksinden küçük. Okumayı silin ya da düzeltin.'};
+  const used=usedM3*s.K/div;
+  const toM3=v=>v*div/s.K;
+  const months=periodMonths(s,s.lastD,s.nextD);
+  const bad=months.find(x=>!Number.isFinite(x.daily));
+  if(bad)return{bad,months};
+  const minDaily=Math.min(...months.map(x=>x.daily));
+  const tight=months.find(x=>x.daily===minDaily);
+  const allowed=D*minDaily;
+  const rem=D-e;
+  const avg=e>0?used/e:NaN;
+  const perDayLeft=rem>0?(allowed-used)/rem:NaN;
+  const fut=whatIf!=null?whatIf*s.K/div:(Number.isFinite(avg)?avg:minDaily);
+  const total=used+fut*rem;
+  let acc=0;
+  months.forEach(x=>{x.share=total*x.d/D;x.over=x.share>x.mlim+1e-9;x.kwh=x.share*s.hv;x.cost=x.kwh*(x.over?s.p2:s.p1);const st=acc,en=acc+x.d;x.past=Math.max(0,Math.min(e,en)-st);x.sofar=e>0?used*x.past/e:0;acc=en});
+  // Esaslar okuma gününün hangi uçtan sayıldığını söylemiyor: diğer sayımla sınırı da hesapla
+  const alt=periodMonths(s,ds(dn(s.lastD)+1),ds(dn(s.nextD)+1));
+  const altAllowed=alt.every(x=>Number.isFinite(x.daily))?D*Math.min(...alt.map(x=>x.daily)):NaN;
+  const cost=months.reduce((a,x)=>a+x.cost,0);
+  const cost1=total*s.hv*s.p1;
+  return{late,D,e,rem,r,used,avg,allowed,altAllowed,perDayLeft,minDaily,tight,months,total,cost,cost1,div,toM3};
+}
+
+const SAMPLE=PRESET||{il:'İSTANBUL',mode:'tek',hane:24,K:1,hv:10.64,p1:1.40,p2:2.09,kdv:20,p2auto:true,lastD:'2026-11-20',lastV:4182.315,nextD:'2026-12-20',reads:[{d:'2026-11-28',v:4219.84},{d:'2026-12-08',v:4277.4}],ov:{},sample:true,demoD:true,demoV:true,demoK:true};
+let S;let userSlid=false;
+const KEY='sayac-dogalgaz-v1';
+// Eski sürümlerin kayıtları: ilk açılışta yeni anahtara taşınır
+const OLDKEYS=[['hendek-dogalgaz-v1',{ad:'Hendek',lat:40.8,lon:30.75}],['dogalgaz-limit-v1',null]];
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.il)return j}catch(_){}
+  for(const [k,g] of OLDKEYS){try{const j=JSON.parse(localStorage.getItem(k));if(j&&j.il){if(g&&!j.geo)j.geo=g;if(j.ilce&&!(ILCE.ilce[j.il]&&ILCE.ilce[j.il][j.ilce]))j.ilce='';localStorage.setItem(KEY,JSON.stringify(j));return j}}catch(_){}}
+  return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
+
+function boot(saved){
+  const src=saved&&saved.il?saved:load();
+  S=Object.assign(structuredClone(SAMPLE),src||{});
+  if(src&&src.demoD===undefined){S.demoD=src.demoBase!==false&&src.lastD===SAMPLE.lastD;S.demoV=src.demoBase!==false&&src.lastV===SAMPLE.lastV}
+  delete S.demoBase;
+  if(src&&src.demoK===undefined)S.demoK=!(src.K>0&&src.K!==1);
+  if(src&&src.hv===undefined){S.hv=SAMPLE.hv;if(S.p1>5)S.p1=r2(S.p1/S.hv);if(S.p2>5)S.p2=r2(S.p2/S.hv)}
+  if(src&&src.kdv===undefined){S.kdv=20;if(S.p1===1.68&&S.p2===2.51){S.p1=SAMPLE.p1;S.p2=SAMPLE.p2}}
+  if(src&&src.p2auto===undefined)S.p2auto=false;
+  if(!REV[S.il])S.il=SAMPLE.il;
+  if(!Array.isArray(S.reads))S.reads=[];
+  S.reads=S.reads.filter(r=>r&&typeof r.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.d)&&Number.isFinite(r.v));
+  if(!S.ov||typeof S.ov!=='object')S.ov={};
+  const okR=r=>r&&typeof r.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.d);
+  S.hist=Array.isArray(S.hist)?S.hist.filter(r=>okR(r)&&Number.isFinite(r.v)):[];
+  S.exp=Array.isArray(S.exp)?S.exp.filter(r=>okR(r)&&typeof r.t==='string'):[];
+  $('il').innerHTML=ILLER.map(k=>'<option value="'+esc(k)+'">'+esc(title(k))+'</option>').join('');
+  if(PRESET)$('reset').hidden=true;
+  if(!(S.geo&&Number.isFinite(S.geo.lat)&&Number.isFinite(S.geo.lon)))S.geo=null;
+  bind();bindExp();bindLoc();fill();render(true);
+  getWx();
+}
+// BOTAŞ toptan fiyat farkı, KDV hariç: (18,00 − 10,625) TL/Sm³ ÷ 10,64 kWh/Sm³
+const K2DIFF=0.69;
+const NUMF={K:[0.5,1.5],hv:[8,12],p1:[0.01,100],p2:[0.01,100],kdv:[0,50],lastV:[0,1e9],hane:[1,10000]};
+function fill(){
+  $('il').value=S.il;fillIlce();for(const id in NUMF){$(id).value=inTR(S[id]);$(id).removeAttribute('aria-invalid')}
+  $('lastD').value=S.lastD;$('nextD').value=S.nextD;$('rD').value=today();$('rV').value='';
+  $('mTek').setAttribute('aria-pressed',S.mode!=='mer');$('mMer').setAttribute('aria-pressed',S.mode==='mer');$('haneL').hidden=S.mode!=='mer';
+  formErr('');
+}
+function fillIlce(){
+  const list=ILCE.ilce[S.il]?Object.keys(ILCE.ilce[S.il]).sort((a,b)=>a.localeCompare(b,'tr')):[];
+  if(!list.includes(S.ilce))S.ilce='';
+  $('ilceL').hidden=!list.length;
+  $('ilce').innerHTML='<option value="">Diğer ilçeler (il geneli)</option>'+list.map(k=>'<option value="'+esc(k)+'">'+esc(title(k))+'</option>').join('');
+  $('ilce').value=S.ilce;
+}
+function formErr(t){$('formErr').textContent=t;$('formErr').hidden=!t}
+function bind(){
+  const dropSample=()=>{if(S.sample){S.reads=[];S.sample=false}};
+  const up=()=>{save();render(true)};
+  $('il').addEventListener('change',()=>{S.il=$('il').value;S.ilce='';S.geo=null;fillIlce();up();getWx()});
+  $('ilce').addEventListener('change',()=>{S.ilce=$('ilce').value;up()});
+  for(const id in NUMF)$(id).addEventListener('input',()=>{let v=parseTR($(id).value);const [lo,hi]=NUMF[id];const ok=Number.isFinite(v)&&v>=lo&&v<=hi;
+    $(id).setAttribute('aria-invalid',String(!ok));if(!ok)return;if(id==='hane')v=Math.round(v);S[id]=v;if(id==='lastV'){S.demoV=false;dropSample()}if(id==='K')S.demoK=false;if(id==='p2')S.p2auto=false;if(id==='p1'&&S.p2auto){S.p2=r2(v+K2DIFF);$('p2').value=inTR(S.p2)}up()});
+  $('lastD').addEventListener('change',()=>{if(!$('lastD').value)return;S.lastD=$('lastD').value;S.demoD=false;dropSample();if(dn(S.nextD)<=dn(S.lastD)){S.nextD=ds(dn(S.lastD)+30);$('nextD').value=S.nextD}up()});
+  $('nextD').addEventListener('change',()=>{if($('nextD').value){S.nextD=$('nextD').value;up()}});
+  $('mTek').addEventListener('click',()=>{S.mode='tek';fill();up()});
+  $('mMer').addEventListener('click',()=>{S.mode='mer';fill();up()});
+  $('addF').addEventListener('submit',ev=>{ev.preventDefault();const d=$('rD').value,v=parseTR($('rV').value);
+    if(S.demoD||S.demoV){formErr('Önce son faturanızdaki okuma '+(S.demoD&&S.demoV?'tarihini ve endeksini':S.demoD?'tarihini':'endeksini')+' girin; şu an örnek değer var.');$(S.demoD?'lastD':'lastV').focus();return}
+    if(!d){formErr('Okuma tarihini seçin.');return}
+    if(!Number.isFinite(v)){formErr('Endeksi sayı olarak girin, örneğin 4277,400.');$('rV').focus();return}
+    if(dn(d)<=dn(S.lastD)){formErr('Okuma tarihi son fatura okumasından ('+fd(S.lastD)+') sonra olmalı.');return}
+    if(v<S.lastV){formErr('Bu endeks son fatura endeksinden ('+nf(S.lastV,3)+') küçük. Sayacı yeniden okuyun.');return}
+    dropSample();S.reads=S.reads.filter(r=>r.d!==d).concat({d,v}).sort((a,b)=>dn(a.d)-dn(b.d));$('rV').value='';formErr('');up()});
+  $('reads').addEventListener('click',ev=>{const b=ev.target.closest('button[data-d]');if(!b)return;S.reads=S.reads.filter(r=>r.d!==b.dataset.d);up()});
+  $('lims').addEventListener('change',ev=>{const i=ev.target.closest('input[data-k]');if(!i)return;const v=parseTR(i.value);const [il,ym]=i.dataset.k.split('|');const [y,m]=ym.split('-').map(Number);const base=baseLimit(il,y,m,S.ilce).v;
+    if(Number.isFinite(v)&&v>0&&!(Math.abs(v-base)<0.005))S.ov[i.dataset.k]=v;else delete S.ov[i.dataset.k];up()});
+  $('slide').addEventListener('input',()=>{userSlid=true;render(false)});
+  $('newP').addEventListener('click',()=>{const r=S.reads.filter(x=>dn(x.d)>dn(S.lastD)).sort((a,b)=>dn(a.d)-dn(b.d)).pop();
+    if(!r||S.sample){formErr('Önce faturadaki yeni okumayı (tarih ve endeks) ekleyin.');return}
+    S.hist=allReads().filter(x=>dn(x.d)>dn(today())-400);
+    S.lastD=r.d;S.lastV=r.v;S.nextD=ds(dn(r.d)+30);S.reads=[];S.demoD=S.demoV=false;fill();up()});
+  $('reset').addEventListener('click',()=>{if(!S.sample&&!confirm('Girdiğiniz okumalar silinip örnek verilere dönülsün mü?'))return;S=structuredClone(SAMPLE);try{localStorage.removeItem(KEY)}catch(_){}fill();render(true)});
+}
+
+function clearOut(lab,msg){
+  $('bigLab').textContent=lab;$('big').textContent='–';$('verdict').className='verdict hot';$('verdict').textContent=msg;
+  $('kv').innerHTML='';$('bars').innerHTML='';$('bill').innerHTML='';$('perTitle').textContent='Okuma dönemi';$('slideOut').textContent='–';
+}
+function render(reset){
+  if(reset)userSlid=false;
+  const c0=calc(S);
+  $('note2').hidden=true;
+  if(c0.err){LASTC=null;clearOut('Hesap yapılamadı',c0.err);renderTable(null);renderReads();sampleNote();renderWx();ozet();snap();return}
+  if(c0.bad){LASTC=null;clearOut('Limit eksik',AY[c0.bad.m-1]+' '+c0.bad.y+' için limit bulunamadı. Aşağıdaki tabloya limiti girin.');renderTable(c0);renderReads();sampleNote();renderWx();ozet();snap();return}
+  const sl=$('slide');
+  if(reset){const base=Number.isFinite(c0.avg)?c0.toM3(c0.avg):c0.toM3(c0.minDaily);sl.max=Math.max(10,Math.ceil(c0.toM3(c0.minDaily)*2.5),Math.ceil(base*1.6));sl.value=Math.round(base*10)/10}
+  const w=parseFloat(sl.value);
+  const c=calc(S,userSlid?w:null);
+  const unit='m³';const who=S.mode==='mer'?' (bina sayacında)':'';
+  $('slideOut').textContent=userSlid?nf(w,1)+' '+unit:(Number.isFinite(c.avg)?nf(c.toM3(c.avg),2)+' '+unit+' (şu anki hızınız)':nf(c.toM3(c.minDaily),2)+' '+unit);
+  const pd=c.toM3(c.perDayLeft);const pdF=Math.floor(pd*100+1e-9)/100;
+  const over=c.allowed-c.used<-1e-9;
+  const tightName=AY[c.tight.m-1];
+  const since=c.r?'Son okumanızdan sonraki ':'';
+  const V=$('verdict');
+  if(c.late){$('bigLab').textContent='Okuma dönemi bitti';$('big').textContent='–';V.className='verdict hot';V.innerHTML='Bazı okumalarınız dönem sonundan ('+esc(fd(S.nextD))+') sonra. Yeni fatura geldiyse <b>“Yeni okuma dönemi başlat”</b>a basın; gelmediyse sonraki okuma tarihini ileri alın.'}
+  else if(c.rem<=0){$('bigLab').textContent='Dönem tamamlandı'+who;$('big').innerHTML=nf(c.toM3(c.used),1)+'<small>'+unit+'</small>';
+    const ov=c.months.filter(x=>x.over);V.className='verdict'+(ov.length?' hot':'');V.innerHTML=ov.length?'Bu dönemde <b>'+ov.map(x=>AY[x.m-1]).join(' ve ')+'</b> Kademe-2’ye geçiyor.':'Bu dönem tüm aylar <b>Kademe-1</b> içinde kaldı. Dönemi sınırın '+nf(c.toM3(c.allowed-c.used),1)+' '+unit+' altında kapattınız; kullanım oranı %'+nf(100*c.used/c.allowed,0)+'.'}
+  else if(over){$('bigLab').textContent=since+c.rem+' günde günlük bütçeniz'+who;$('big').innerHTML='0<small>'+unit+'/gün</small>';V.className='verdict hot';
+    V.innerHTML='Bu dönemin Kademe-1 sınırını <b>'+nf(c.toM3(c.used-c.allowed),1)+' '+unit+'</b> aştınız. Dönem sonunda en az '+esc(tightName)+' payı Kademe-2’den faturalanır.'}
+  else if(pdF<=0){$('bigLab').textContent=since+c.rem+' günde günlük bütçeniz'+who;$('big').innerHTML='0<small>'+unit+'/gün</small>';V.className='verdict hot';
+    V.innerHTML='Dönemin Kademe-1 sınırına ulaştınız. Dönem sonuna kadar gaz kullanırsanız '+esc(tightName)+' payı Kademe-2’ye geçer.'}
+  else{$('bigLab').textContent=since+c.rem+' günde günlük bütçeniz'+who;$('big').innerHTML=nf(pdF,2)+'<small>'+unit+'/gün</small>';
+    const okNow=Number.isFinite(c.avg)&&c.avg<=c.minDaily;V.className='verdict'+(okNow||!Number.isFinite(c.avg)?'':' hot');
+    V.innerHTML=Number.isFinite(c.avg)?(okNow?'Şu anki hızınızla (günde '+nf(c.toM3(c.avg),2)+' '+unit+') <b>Kademe-1’de kalıyorsunuz.</b>':'Şu anki hızınız (günde '+nf(c.toM3(c.avg),2)+' '+unit+') sürerse <b>'+esc(c.months.filter(x=>c.avg>x.daily).map(x=>AY[x.m-1]).join(' ve '))+' Kademe-2’ye geçer.</b> Kalan günlerde günde '+nf(pdF,2)+' '+unit+' altında kalın.'):'Henüz ara okuma yok. Bugünkü endeksi ekleyince kullanım hızınız hesaplanır.'}
+  const notes=[];
+  if(Number.isFinite(c.altAllowed)&&Math.abs(c.altAllowed-c.allowed)>0.05*c.allowed)notes.push('Dikkat: dağıtım şirketiniz okuma gününü dönemin öbür ucundan sayıyorsa bu dönemin sınırı '+nf(c.toM3(c.altAllowed),1)+' m³ olur (burada '+nf(c.toM3(c.allowed),1)+' m³). Esaslar bu ayrıntıyı belirtmiyor; ilk faturanızla karşılaştırın.');
+  if(S.demoK&&!S.sample)notes.push('Düzeltme katsayısı 1 varsayıldı. Faturanızdaki katsayıyı girin: katsayı 1’den büyükse (örneğin 1,016) gerçek tüketiminiz burada görünenden fazladır.');
+  if(dn(S.nextD)<dn(today())&&!c.late&&c.rem>0)notes.push('Sonraki okuma tarihi geçti. Faturanız geldiyse okumayı ekleyip yeni dönem başlatın; gelmediyse tarihi ileri alın.');
+  if(notes.length){$('note2').textContent=notes.join(' ');$('note2').hidden=false}
+  const kv=[[nf(c.toM3(c.allowed),1)+' m³','Dönemin Kademe-1 sınırı'],[nf(c.toM3(c.used),1)+' m³','Şimdiye kadar ('+c.e+' gün)'],[nf(c.toM3(c.allowed-c.used),1)+' m³','Kalan'],[nf(c.toM3(c.minDaily),2)+' m³/gün','Belirleyici: '+tightName+' limiti']];
+  $('kv').innerHTML=kv.map(x=>'<div><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>').join('');
+  $('perTitle').textContent=fd(S.lastD)+' – '+fd(S.nextD)+' · '+c.D+' gün'+(S.mode==='mer'?' · hane başına Sm³':' · Sm³');
+  const mx=Math.max(...c.months.map(x=>Math.max(x.share,x.mlim)))*1.12||1;
+  const pct=v=>Math.max(0,Math.min(100,v/mx*100));
+  $('bars').innerHTML=c.months.map(x=>'<div class="mrow" style="margin-bottom:14px"><div class="mname">'+AY[x.m-1]+'<span>'+x.d+' gün × '+nf(x.daily)+'</span></div>'+
+    '<div class="track" role="img" aria-label="'+AY[x.m-1]+': tahmini '+nf(x.share,1)+' Sm³, limit '+nf(x.mlim,1)+' Sm³, '+(x.over?'Kademe-2':'Kademe-1')+'"><div class="fill'+(x.over?' over':'')+'" style="width:'+pct(x.share)+'%"></div><div class="used" style="width:'+pct(Math.min(x.sofar,x.share))+'%"></div><div class="lim" style="left:calc('+pct(x.mlim)+'% - 1px)"></div></div>'+
+    '<div class="mval"><span>Tahmini <b>'+nf(x.share,1)+'</b> / limit <b>'+nf(x.mlim,1)+'</b> Sm³</span><span class="tag'+(x.over?' over':'')+'">'+(x.over?'Kademe-2':'Kademe-1')+'</span></div></div>').join('');
+  $('bill').innerHTML='<thead><tr><th>Ay</th><th class="n">Sm³</th><th class="n">kWh</th><th>Kademe</th><th class="n">Tutar</th></tr></thead><tbody>'+
+    c.months.map(x=>'<tr><td>'+AY[x.m-1]+'</td><td class="n">'+nf(x.share,1)+'</td><td class="n">'+nf(x.kwh,0)+'</td><td>'+(x.over?'<span class="tag over">Kademe-2</span>':'<span class="tag">Kademe-1</span>')+'</td><td class="n">'+tl(x.cost)+'</td></tr>').join('')+
+    '<tr><td>Ara toplam</td><td class="n">'+nf(c.total,1)+'</td><td class="n">'+nf(c.total*S.hv,0)+'</td><td></td><td class="n">'+tl(c.cost)+'</td></tr>'+
+    '<tr><td colspan="4">KDV (%'+nf(S.kdv,0)+')</td><td class="n">'+tl(c.cost*S.kdv/100)+'</td></tr>'+
+    '<tr><td colspan="4"><b>Toplam (KDV dahil)</b></td><td class="n"><b>'+tl(c.cost*(1+S.kdv/100))+'</b></td></tr>'+
+    (c.cost-c.cost1>1?'<tr><td colspan="4">Kademe-2 yüzünden ek maliyet (KDV dahil)</td><td class="n" style="color:var(--hot)"><b>+'+tl((c.cost-c.cost1)*(1+S.kdv/100))+'</b></td></tr>':'')+'</tbody>';
+  $('billT').textContent='Tahmini fatura'+(S.mode==='mer'?' (hane başına)':'');
+  renderTable(c);renderReads();sampleNote();
+  if(reset||!LASTC){LASTC=calc(S);renderWx()}
+  ozet();snap();
+}
+function ozet(){try{localStorage.setItem(KEY+'-ozet',JSON.stringify({t:Date.now(),big:[...$('big').childNodes].map(n=>n.textContent.trim()).join(' '),lab:$('bigLab').textContent,text:$('verdict').textContent,hot:$('verdict').classList.contains('hot')}))}catch(_){}}
+function snap(){window.claude?.hot?.snapshot?.(()=>S)}
+function sampleNote(){
+  $('sample').textContent=S.sample?'Örnek veriler gösteriliyor (uydurma endeksler). Son faturanızdaki tarihi ve endeksi girince örnek okumalar silinir.':
+    (S.demoD||S.demoV)?'Son okuma '+(S.demoD&&S.demoV?'tarihi ve endeksi':S.demoD?'tarihi':'endeksi')+' hâlâ örnek değer. Faturanızdaki değeri girin.':'';
+}
+function renderTable(c){
+  const per=c&&c.months?c.months:[];
+  const inPer=new Set(per.map(x=>x.y*100+x.m));
+  const keys=new Set();for(let i=0;i<12;i++)keys.add(2026*100+4+i+(i>=9?88:0));
+  per.forEach(x=>keys.add(x.y*100+x.m));
+  const rows=[...keys].sort((a,b)=>a-b).map(k=>({y:Math.floor(k/100),m:k%100}));
+  $('tabT').textContent=title(S.il)+' limitleri';
+  $('lims').innerHTML='<thead><tr><th>Ay</th><th class="n">Aylık (Sm³)</th><th class="n">Günlük</th><th>Kaynak</th></tr></thead><tbody>'+rows.map(({y,m})=>{const L=limitFor(S.il,y,m,S.ov,S.ilce);const k=S.il+'|'+y+'-'+pad(m);
+    return '<tr'+(inPer.has(y*100+m)?' class="cur"':'')+'><td>'+AY[m-1]+' '+y+'</td><td class="n"><input data-k="'+esc(k)+'" inputmode="decimal" autocomplete="off" aria-label="'+AY[m-1]+' '+y+' limiti" value="'+(Number.isFinite(L.v)?nf(L.v):'')+'"></td><td class="n">'+(Number.isFinite(L.v)?nf(r2(L.v/dim(y,m))):'–')+'</td><td class="src">'+esc(L.src)+'</td></tr>'}).join('')+'</tbody>';
+  $('limSrc').textContent=DATA_NOTE;
+}
+function renderReads(){
+  const list=[{d:S.lastD,v:S.lastV,first:true}].concat(S.reads.slice().sort((a,b)=>dn(a.d)-dn(b.d)));
+  let prev=list[0];
+  $('reads').innerHTML=list.map((r,i)=>{let info='Son fatura okuması';
+    if(!r.first){if(dn(r.d)<=dn(S.lastD))info='Son fatura okumasından önce; hesaba katılmaz';
+      else if(dn(r.d)>dn(S.nextD))info='Dönem sonundan sonra';
+      else{const diff=r.v-prev.v,days=dn(r.d)-dn(prev.d);info=(diff<0?'−':'+')+nf(Math.abs(diff),1)+' m³'+(days>0?' · günde '+nf(diff/days,2):'');prev=r}}
+    return '<li><span><b>'+esc(fd(r.d))+'</b></span><span>'+nf(r.v,3)+' m³</span><span class="src">'+esc(info)+'</span>'+(r.first?'':'<button type="button" data-d="'+esc(r.d)+'" aria-label="'+esc(fd(r.d))+' okumasını sil">Sil</button>')+'</li>'}).join('');
+}
+// ---- Hava durumu planı ve tasarruf deneyi (yalnızca konumu bilinen kişisel sürümde) ----
+// Hava konumu: kullanıcının seçtiği yer, yoksa il merkezi
+const geo=()=>S.geo||(KOORD[S.il]?{ad:KOORD[S.il].ad,lat:KOORD[S.il].lat,lon:KOORD[S.il].lon}:null);
+const WXKEY=KEY+'-hava';
+let WX={},wxErr=false,LASTC=null;
+const GUN=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+// MGM / Eurostat derece-gün: günlük ortalama ≤ 15 °C ise 18 − T, değilse 0
+const hdd=t=>t<=15?18-t:0;
+// Az okumada sabit kullanım (sıcak su, yemek) varsayımı, m³/gün
+const BASE_LOAD=0.4;
+function allReads(){const m=new Map();[...(S.hist||[]),{d:S.lastD,v:S.lastV},...S.reads].forEach(r=>{if(r&&r.d&&Number.isFinite(r.v))m.set(r.d,r.v)});
+  return [...m].map(([d,v])=>({d,v})).sort((a,b)=>dn(a.d)-dn(b.d))}
+function tOf(d){const f=WX.fc?.d?.[d];if(Number.isFinite(f))return f;const a=WX.ar?.d?.[d];return Number.isFinite(a)?a:NaN}
+function tNorm(d){let s=0,n=0;const [y,m,dd]=d.split('-').map(Number);
+  for(let k=1;k<=3;k++){const c=dn((y-k)+'-'+pad(m)+'-'+pad(dd));for(let j=-3;j<=3;j++){const v=WX.ar?.d?.[ds(c+j)];if(Number.isFinite(v)){s+=v;n++}}}
+  return n?s/n:NaN}
+function intervals(R){const out=[];
+  for(let i=0;i+1<R.length;i++){const a=R[i],b=R[i+1];const n=dn(b.d)-dn(a.d),q=b.v-a.v;if(n<=0||q<0)continue;
+    let H=0;for(let j=dn(a.d);j<dn(b.d);j++){const t=tOf(ds(j));if(!Number.isFinite(t)){H=NaN;break}H+=hdd(t)}
+    out.push({a:a.d,b:b.d,n,q,H})}
+  return out}
+// q = A·gün + B·derece-gün, aralık uzunluğuyla ağırlıklı
+function fit(iv){const u=iv.filter(x=>Number.isFinite(x.H)&&x.n>=2);if(!u.length)return null;
+  const N=u.reduce((a,x)=>a+x.n,0),Q=u.reduce((a,x)=>a+x.q,0),H=u.reduce((a,x)=>a+x.H,0);
+  if(u.length>=4){const Hh=u.reduce((a,x)=>a+x.H*x.H/x.n,0),Hq=u.reduce((a,x)=>a+x.H*x.q/x.n,0);const det=N*Hh-H*H;
+    const rates=u.map(x=>x.H/x.n);const spread=Math.max(...rates)-Math.min(...rates);
+    if(det>1e-9&&spread>=3){const A=(Q*Hh-H*Hq)/det,B=(N*Hq-H*Q)/det;if(A>=0&&B>0)return{A,B,kind:'reg',n:u.length,days:N}}}
+  if(H<N*0.5)return{A:Q/N,B:0,kind:'flat',n:u.length,days:N};
+  const A=Math.min(BASE_LOAD,0.5*Q/N);return{A,B:Math.max(0,(Q-A*N)/H),kind:'kaba',n:u.length,days:N}}
+let wxTok=0;
+async function getWx(){
+  const G=geo();if(!G){renderWx();return}
+  const at=G.lat.toFixed(2)+','+G.lon.toFixed(2),tok=++wxTok;
+  try{WX=JSON.parse(localStorage.getItem(WXKEY))||{}}catch(_){WX={}}
+  if(WX.at!==at)WX={at};
+  wxErr=false;renderWx();
+  const now=Date.now(),jobs=[];
+  const q='latitude='+G.lat+'&longitude='+G.lon+'&daily=temperature_2m_mean&timezone=Europe%2FIstanbul';
+  const zip=j=>{const o={};(j.daily?.time||[]).forEach((d,i)=>{const v=j.daily.temperature_2m_mean[i];if(Number.isFinite(v))o[d]=v});if(!Object.keys(o).length)throw new Error('boş');return o};
+  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(zip);
+  if(!WX.fc||now-WX.fc.t>3*36e5)jobs.push(get('https://api.open-meteo.com/v1/forecast?'+q+'&past_days=60&forecast_days=16').then(d=>{WX.fc={t:now,d}}));
+  if(!WX.ar||now-WX.ar.t>24*36e5)jobs.push(get('https://archive-api.open-meteo.com/v1/archive?'+q+'&start_date='+(new Date().getFullYear()-3)+'-01-01&end_date='+today()).then(d=>{WX.ar={t:now,d}}));
+  if(!jobs.length)return;
+  const r=await Promise.allSettled(jobs);if(tok!==wxTok)return;wxErr=r.some(x=>x.status==='rejected');
+  try{localStorage.setItem(WXKEY,JSON.stringify(WX))}catch(_){}
+  renderWx();
+}
+function renderWx(){
+  $('wxB').hidden=false;renderExp();
+  const G=geo();$('locNow').textContent=G?'Hava tahmini: '+G.ad+(S.geo?'':' (il merkezi)'):'Bu il için konum bulunamadı; aşağıya ilçenizi yazın.';
+  if(!G){$('wxNote').textContent='';$('wxT').innerHTML='';$('wxSrc').textContent='';return}
+  const c=LASTC;
+  if(!c||S.mode==='mer'||c.late||c.rem<=0){$('wxNote').textContent=S.mode==='mer'?'Hava planı yalnızca kendi sayacınız için hesaplanır.':'Hava planı, devam eden bir okuma döneminde gösterilir.';$('wxT').innerHTML='';$('wxSrc').textContent='';return}
+  if(!WX.fc){$('wxNote').textContent=wxErr?'Hava verisi alınamadı. İnternet bağlantısını kontrol edip sayfayı yenileyin.':'Hava verisi yükleniyor…';$('wxT').innerHTML='';return}
+  const m=fit(intervals(allReads()));
+  if(!m){$('wxNote').textContent='Hava planı için en az iki okuma arasında 2 gün olmalı. Bugünkü endeksi ekleyin.';$('wxT').innerHTML='';return}
+  const start=c.r?c.r.d:S.lastD,meter0=c.r?c.r.v:S.lastV;
+  const limitMeter=S.lastV+c.toM3(c.allowed);
+  const days=[];for(let i=0;i<c.rem;i++){const d=ds(dn(start)+i);let t=WX.fc.d[d],src='tahmin';if(!Number.isFinite(t)){t=tNorm(d);src='normal'}
+    days.push({d,t,src,need:Number.isFinite(t)?m.A+m.B*hdd(t):NaN})}
+  if(days.some(x=>!Number.isFinite(x.need))){$('wxNote').textContent='Dönemin son günleri için sıcaklık verisi eksik; plan biraz sonra hazır olur.';$('wxT').innerHTML='';return}
+  const needSum=days.reduce((a,x)=>a+x.need,0),left=limitMeter-meter0;
+  let acc=meter0,hab=meter0,cross=null;
+  days.forEach(x=>{x.tgt=left>0?left*x.need/needSum:0;acc+=x.tgt;x.max=acc;hab+=x.need;if(!cross&&hab>limitMeter+1e-9)cross=x.d});
+  const fc=days.filter(x=>x.src==='tahmin'),rest=days.filter(x=>x.src!=='tahmin');
+  const avgT=a=>a.reduce((s,x)=>s+x.t,0)/a.length;
+  const week=fc.slice(0,7);
+  let msg='';
+  if(left<=0)msg='Bu dönemin Kademe-1 sınırı aşıldı; plan gösterilemiyor.';
+  else{msg=(week.length?'Önümüzdeki '+week.length+' günün ortalaması '+nf(avgT(week),1)+' °C ('+esc(G.ad)+'). ':'')+
+    (cross?'Alışkanlığınız bu havada sürerse sayaç sınırı (≈'+nf(limitMeter,0)+') <b>'+esc(fd(cross))+'</b> civarında aşılır; dönem sonu tahmini '+nf(meter0+needSum,0)+'. ':'Alışkanlığınız bu havada sürse bile <b>Kademe-1’de kalıyorsunuz</b> (dönem sonu tahmini '+nf(meter0+needSum,0)+', sınır ≈'+nf(limitMeter,0)+'). ')+
+    'Aşağıdaki hedefler kalan '+nf(left,1)+' m³’ü günlere havaya göre böler: soğuk günde biraz fazla, ılık günde az.'}
+  $('wxNote').innerHTML=msg;
+  const row=x=>'<tr'+(x.d===today()?' class="cur"':'')+'><td>'+GUN[new Date(dn(x.d)*864e5).getUTCDay()]+' '+esc(fd(x.d).replace(/ \d{4}$/,''))+'</td><td class="n">'+nf(x.t,1)+' °C</td><td class="n">'+nf(x.need,1)+'</td><td class="n"><b>'+nf(x.tgt,1)+'</b></td><td class="n">'+nf(x.max,1)+'</td></tr>';
+  $('wxT').innerHTML=left<=0?'':'<thead><tr><th>Gün</th><th class="n">Ort. sıcaklık</th><th class="n">Alışkanlıkla m³</th><th class="n">Hedef m³</th><th class="n">Gün sonu sayaç en fazla</th></tr></thead><tbody>'+fc.map(row).join('')+
+    (rest.length?'<tr><td>'+esc(fd(rest[0].d).replace(/ \d{4}$/,''))+' – '+esc(fd(rest[rest.length-1].d).replace(/ \d{4}$/,''))+' ('+rest.length+' gün)</td><td class="n">'+nf(avgT(rest),1)+' °C*</td><td class="n">'+nf(rest.reduce((a,x)=>a+x.need,0),1)+'</td><td class="n"><b>'+nf(rest.reduce((a,x)=>a+x.tgt,0),1)+'</b></td><td class="n">'+nf(rest[rest.length-1].max,1)+'</td></tr>':'')+'</tbody>';
+  const how=m.kind==='reg'?'Modeliniz '+m.n+' okuma aralığından: günde '+nf(m.A,2)+' m³ sabit (sıcak su, yemek) + derece-gün başına '+nf(m.B,3)+' m³.':
+    m.kind==='flat'?'Ölçülen günler ılık geçtiği için hava etkisi hesaplanamadı; ortalama hızınız kullanıldı.':
+    'Kaba tahmin: henüz '+m.n+' okuma aralığı var. Günde '+nf(m.A,1)+' m³ sabit kullanım varsayıldı, kalanı sıcaklıkla ölçeklendi (derece-gün başına '+nf(m.B,3)+' m³). Her hafta okuma ekledikçe tahmin kendi evinize oturur.';
+  $('wxSrc').innerHTML=esc(how)+(rest.length?' * 16 günden sonrası için son 3 yılın aynı günlerinin ortalaması.':'')+' Sıcaklıklar: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0). Derece-gün: MGM yöntemi, ortalama ≤ 15 °C ise 18 − sıcaklık.'+(wxErr?' Hava verisi yenilenemedi; kayıtlı veri gösteriliyor.':'');
+}
+function expErr(t){$('expErr').textContent=t;$('expErr').hidden=!t}
+function renderExp(){
+  $('expL').innerHTML=S.exp.map((x,i)=>'<li><span><b>'+esc(fd(x.d))+'</b></span><span>'+esc(x.t||'Değişiklik')+'</span><button type="button" data-i="'+i+'" aria-label="'+esc(fd(x.d))+' deneyini sil">Sil</button></li>').join('');
+  const e=S.exp[S.exp.length-1],R=$('expRes');
+  if(!e){R.textContent='';return}
+  if(!WX.fc&&!WX.ar){R.textContent='Sonuç için hava verisi bekleniyor.';return}
+  const iv=intervals(allReads());
+  const before=iv.filter(x=>dn(x.b)<=dn(e.d)),after=iv.filter(x=>dn(x.a)>=dn(e.d)&&Number.isFinite(x.H));
+  const m=fit(before);
+  const aDays=after.reduce((a,x)=>a+x.n,0);
+  if(!m){R.textContent='Değişiklikten önce en az iki okuma gerekiyor. Değişiklik gününde de sayacı okuyup ekleyin.';return}
+  if(aDays<5){R.textContent=(aDays?'Değişiklikten sonra '+aDays+' günlük okuma var. ':'Değişiklikten sonra henüz okuma yok. ')+'Sonuç için en az 5 gün, güvenilir sonuç için 2–3 hafta okuma ekleyin. Değişiklik gününde bir okuma olması sonucu netleştirir.';return}
+  const act=after.reduce((a,x)=>a+x.q,0),pred=after.reduce((a,x)=>a+m.A*x.n+m.B*x.H,0);
+  const sv=1-act/pred;
+  const tlMonth=Math.abs(sv)*(pred/aDays)*30*S.K*S.hv*S.p1*(1+S.kdv/100);
+  R.innerHTML='Değişiklikten sonraki '+aDays+' günde, aynı havada eski alışkanlığınızla ≈'+nf(pred,1)+' m³ yakardınız; <b>'+nf(act,1)+' m³</b> yaktınız. '+
+    (sv>=0?'Yani <b>%'+nf(sv*100,0)+' tasarruf</b>, bu tempoda ayda yaklaşık '+tl(tlMonth)+'.':'Yani <b>%'+nf(-sv*100,0)+' daha fazla</b> yaktınız (ayda yaklaşık '+tl(tlMonth)+').')+
+    (m.kind!=='reg'||aDays<14?' Kaba sonuç: okuma sayısı arttıkça netleşir.':'');
+}
+// Konum: Open-Meteo yer adı araması, seçili ilin içindeki en kalabalık yer
+const trl=s=>String(s||'').normalize('NFD').replace(/\u0302/g,'').normalize('NFC').toLocaleLowerCase('tr-TR').replace(/\s+(ili|province)$/,'').trim();
+async function findLoc(q){
+  const u='https://geocoding-api.open-meteo.com/v1/search?count=20&language=tr&countryCode=TR&name='+encodeURIComponent(q);
+  const j=await fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const rs=(j.results||[]).filter(x=>x.feature_code&&x.feature_code.startsWith('PPL'));
+  const inIl=rs.filter(x=>trl(x.admin1)===trl(S.il));
+  const pick=(inIl.length?inIl:[]).sort((a,b)=>(b.population||0)-(a.population||0))[0];
+  return pick?{ad:pick.name,lat:Math.round(pick.latitude*1000)/1000,lon:Math.round(pick.longitude*1000)/1000}:null;
+}
+function bindLoc(){
+  $('locF').addEventListener('submit',async ev=>{ev.preventDefault();const q=$('locQ').value.trim();const E=$('locErr');
+    if(!q){S.geo=null;save();E.hidden=true;getWx();return}
+    E.hidden=true;$('locBtn').disabled=true;
+    try{const g=await findLoc(q);if(!g){E.textContent='“'+q+'” '+title(S.il)+' içinde bulunamadı. İlçe ya da belde adını kontrol edin.';E.hidden=false}
+      else{S.geo=g;save();$('locQ').value='';getWx()}}
+    catch(_){E.textContent='Konum aranamadı. İnternet bağlantısını kontrol edin.';E.hidden=false}
+    finally{$('locBtn').disabled=false}});
+}
+function bindExp(){
+  $('expD').value=today();
+  $('expF').addEventListener('submit',ev=>{ev.preventDefault();const d=$('expD').value,t=$('expT').value.trim();
+    if(!d){expErr('Değişiklik gününü seçin.');return}
+    if(dn(d)>dn(today())){expErr('Gelecek bir gün seçilemez.');return}
+    expErr('');S.exp=S.exp.filter(x=>x.d!==d).concat({d,t:t||'Değişiklik'}).sort((a,b)=>dn(a.d)-dn(b.d));$('expT').value='';save();renderExp()});
+  $('expL').addEventListener('click',ev=>{const b=ev.target.closest('button[data-i]');if(!b)return;S.exp.splice(Number(b.dataset.i),1);save();renderExp()});
+}
+window.__calc={calc,limitFor,baseLimit,split,parseTR,SAMPLE,fit,intervals,hdd};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
